@@ -1,0 +1,7 @@
+# Client-game fixtures for the HUD/sound tick parity fixes: delta ticks into
+# the win scroll and recipe book, sound resume on screen close, and the
+# paused Hud tick freeze.
+cubeon-client game::music::resume_tests::resume_waits_for_no_screen_not_for_the_pause_flag lib daily resources
+cubeon-client game::recipe_book::animation_draw_tests::recipe_book_time_advances_by_the_clocks_delta_ticks lib daily resources
+cubeon-client game::titles::tests::hud_timers_freeze_while_paused lib daily resources
+cubeon-client game::win::tests::win_scroll_advances_by_the_clocks_delta_ticks lib daily resources

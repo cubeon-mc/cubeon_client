@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.cubeon.client.v2.mixin",
+  "compatibilityLevel": "${menu_java}",
+  "client": ["HomeMenuMixin"${menu_accessors}],
+  "injectors": {"defaultRequire": 1}
+}

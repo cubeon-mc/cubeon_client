@@ -1,0 +1,8 @@
+[package]
+name = "fnr-loop-second"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+cubeon-mod-api = { path = ".cubeon/sdk/api/crates/cubeon-mod-api" }

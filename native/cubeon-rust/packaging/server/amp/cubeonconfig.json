@@ -1,0 +1,107 @@
+[
+    {
+        "DisplayName": "Accept the Minecraft EULA",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "Ticked accepts the Minecraft EULA for this server. The first start fails until it is ticked.",
+        "Keywords": "cubeon,eula",
+        "FieldName": "CubeonEula",
+        "InputType": "checkbox",
+        "ParamFieldName": "CubeonEula",
+        "DefaultValue": "false",
+        "EnumValues": {
+            "False": "false",
+            "True": "true"
+        }
+    },
+    {
+        "DisplayName": "Cubeon release",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "The release to install: nightly (the newest Nightly Cubeon's signed releases list offers) or a tag it lists. Read at install and reinstall only.",
+        "Keywords": "cubeon,version",
+        "FieldName": "CubeonVersion",
+        "InputType": "text",
+        "ParamFieldName": "CubeonVersion",
+        "DefaultValue": "nightly",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "World name",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "The world's folder name. Read on the first start only.",
+        "Keywords": "cubeon,world",
+        "FieldName": "CubeonWorld",
+        "InputType": "text",
+        "ParamFieldName": "CubeonWorld",
+        "DefaultValue": "world",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "World seed",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "The world's seed; empty picks a random one. Read on the first start only.",
+        "Keywords": "cubeon,seed",
+        "FieldName": "CubeonSeed",
+        "InputType": "text",
+        "ParamFieldName": "CubeonSeed",
+        "DefaultValue": "",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Whitelist",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "Ticked turns the whitelist on, as in vanilla. Read on the first start only.",
+        "Keywords": "cubeon,whitelist",
+        "FieldName": "CubeonWhitelist",
+        "InputType": "checkbox",
+        "ParamFieldName": "CubeonWhitelist",
+        "DefaultValue": "true",
+        "EnumValues": {
+            "False": "false",
+            "True": "true"
+        }
+    },
+    {
+        "DisplayName": "Whitelisted players",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "Names separated by commas, added to the whitelist. Read on the first start only.",
+        "Keywords": "cubeon,players",
+        "FieldName": "CubeonPlayers",
+        "InputType": "text",
+        "ParamFieldName": "CubeonPlayers",
+        "DefaultValue": "",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Operator",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "A player to make an operator. Read on the first start only.",
+        "Keywords": "cubeon,op",
+        "FieldName": "CubeonOp",
+        "InputType": "text",
+        "ParamFieldName": "CubeonOp",
+        "DefaultValue": "",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Online mode",
+        "Category": "Cubeon:public",
+        "Subcategory": "Server:dns:1",
+        "Description": "Ticked checks players' Minecraft accounts, as vanilla's online mode does (docs/hosting.md). Read on the first start only.",
+        "Keywords": "cubeon,online",
+        "FieldName": "CubeonOnline",
+        "InputType": "checkbox",
+        "ParamFieldName": "CubeonOnline",
+        "DefaultValue": "true",
+        "EnumValues": {
+            "False": "false",
+            "True": "true"
+        }
+    }
+]

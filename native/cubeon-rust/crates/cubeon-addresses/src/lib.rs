@@ -1,0 +1,109 @@
+//! Every built-in address of an outside service vanilla doesn't contact, in one place
+//! (docs/layers.md#built-in-addresses). `tools/check_addresses.py` keeps new ones from going
+//! anywhere else.
+//!
+//! This is a Cubeon-layer crate: the engine and the platform never depend on it. Platform code
+//! that talks to a service gets the address passed in from a Cubeon crate.
+
+/// Cubeon's official survival server (SMP), offered once at the top of the server list by the
+/// game and the launcher (`launcher/links.json` may name another). Its SRV record leads to the
+/// port.
+pub const OFFICIAL_SERVER: &str = "play.playcubeon.dev";
+
+/// The official server's earlier addresses: the game and the launcher move a server list's
+/// entries for them to [`OFFICIAL_SERVER`], once. A move appends the old address here (and to
+/// `official_server_previous` in `launcher/links.json`).
+pub const OFFICIAL_SERVER_PREVIOUS: &[&str] = &["cubeon.bunchy7s.dev"];
+
+/// Afri-Network, a partner server the game added once below the official server (#9299) until
+/// the partnership ended: kept so the game can take back out the entry it added.
+pub const WITHDRAWN_PARTNER_SERVER: &str = "afri-network.co.za";
+
+/// [`OFFICIAL_SERVER`] with the port its SRV record gives, for askers that don't look SRV up
+/// (the telemetry server's status checks).
+pub const OFFICIAL_SERVER_STATUS: &str = "play.playcubeon.dev:24454";
+
+/// Cubeon's website, where the launcher is downloaded: the game started without its prepared
+/// files sends the player there.
+pub const WEBSITE: &str = "https://www.ylet.online";
+
+/// The launcher's download page, named when the game refuses a folder the launcher never
+/// registered (a launcher too old to register it).
+pub const LAUNCHER_DOWNLOAD: &str = "https://www.ylet.online/download";
+
+/// Minecraft's product links, offered by the official build's Mods screen.
+pub const MINECRAFT_WEBSITE: &str = "https://minecraft.net";
+pub const MINECRAFT_ISSUES: &str = "https://bugs.mojang.com";
+
+/// The GitHub repository whose main branch is trusted for prebuilt native-mod base commits.
+pub const CUBEON_GITHUB_REPO: &str = "cubeon-rust/cubeon";
+
+/// Cubeon's license and issue tracker, offered by the official build's Mods screen.
+pub const LICENSE: &str = "https://github.com/cubeon-dev/cubeon_client/blob/main/LICENSE";
+pub const ISSUES: &str = "https://github.com/cubeon-dev/cubeon_client/issues";
+/// The launcher's README, linked from its settings.
+pub const LAUNCHER_README: &str =
+    "https://github.com/cubeon-dev/cubeon_launcher/blob/main/README.md";
+
+/// Modpack file hosts, including GitHub's release redirects and the loader's Maven repository.
+/// The launcher and porting CLI pass this policy to the platform's checked downloader.
+pub const MODPACK_DOWNLOAD_HOSTS: &[&str] = &[
+    "cdn.modrinth.com",
+    "github.com",
+    "raw.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "gitlab.com",
+    "maven.neoforged.net",
+];
+
+/// The cosmetics service: cosmetics, emotes, "Show me as a Cubeon player"
+/// (`CUBEON_COSMETICS_API` overrides it).
+pub const COSMETICS_API: &str = "";
+
+/// The telemetry ingest server (`crates/cubeon-telemetry-server`): opt-in telemetry, the
+/// "I'm playing" ping, benchmark uploads (`CUBEON_TELEMETRY_URL` overrides it).
+pub const TELEMETRY: &str = "";
+
+/// The performance viewer page a saved capture opens in (`CUBEON_PERF_VIEWER` overrides it).
+pub const PERF_VIEWER: &str = "https://www.ylet.online/perf";
+
+/// The capture upload API behind Share (`CUBEON_PERF_CAPTURES` overrides it).
+pub const PERF_CAPTURES: &str = "https://www.ylet.online/api/perf/captures";
+
+/// Public STUN servers for Play with Friends' NAT discovery: two independent operators, so one
+/// outage doesn't break discovery (`CUBEON_STUN_SERVERS` overrides them).
+pub const STUN_SERVERS: &[&str] = &["stun.cloudflare.com:3478", "stun.l.google.com:19302"];
+
+/// Play with Friends' troubleshooting page, shown to hosts nobody can reach.
+pub const FRIENDS_HELP: &str =
+    "https://www.ylet.online/multiplayer";
+
+/// Cubeon community invite used by launcher defaults.
+pub const COMMUNITY_DISCORD: &str = "https://www.ylet.online";
+
+/// The sponsoring hosting provider’s referral page.
+pub const HOSTING_PARTNER: &str = "https://www.ylet.online";
+
+/// The official cosmetics shop.
+pub const SHOP: &str = "https://www.ylet.online/shop";
+
+/// The official launcher installer's product home.
+pub const LAUNCHER_ABOUT: &str = "https://www.ylet.online";
+
+/// Cargo's canonical source identity for the crates.io registry.
+pub const CARGO_CRATES_IO_SOURCE: &str = "registry+https://github.com/rust-lang/crates.io-index";
+
+/// Where Cubeon's signed lists and the files they pin are fetched from, tried in order: URL
+/// templates with `{tag}` and `{file}` (`cubeon_release_sign::dist::fill`). The lists name their
+/// own bases; these are where a client finds the lists.
+pub const DIST_BASES: &[&str] = &["https://dl.playhorizon.dev/{tag}/{file}"];
+
+/// The pinned cubeon-mixins archive the launcher downloads for `[[native.mixin]]` builds.
+pub const CUBEON_MIXINS_SOURCE: &str =
+    "https://codeload.github.com/horizon-rust/horizon-mixins/tar.gz";
+
+/// Where the fork publishes each game build's mod SDK (`sdk-<build id>`) and the game releases
+/// whose `sdk.json` names their build; a release's tag and file follow. `CUBEON_SDK_BASE`
+/// overrides it.
+pub const SDK_RELEASES: &str = "https://github.com/cubeon-dev/cubeon_launcher/releases/download";

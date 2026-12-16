@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "net.cubeonclient.client.account.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "RealmsAvailabilityAccessor",
+    "AccountSkinCacheMixin",
+    "SplashUserAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

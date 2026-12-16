@@ -1,0 +1,2 @@
+# Supply both the locally compiled fixture and CUBEON_WASM_STD explicitly; no adopted workflow builds them.
+cubeon-client game::stats::stat_award_tests::wasm_real_break_and_jump_rewrite_awards CUBEON_WASM_FIXTURE needs

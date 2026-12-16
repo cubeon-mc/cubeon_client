@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "cubeon-client",
+  "version": "${version}",
+  "name": "Cubeon Client",
+  "description": "Cubeon Client v2 adds customizable HUD modules and visual enhancements to Minecraft.",
+  "authors": [
+    "Cubeon Client Team"
+  ],
+  "contact": {
+    "homepage": "https://www.ylet.online/"
+  },
+  "license": "LicenseRef-Proprietary",
+  "icon": "assets/cubeon-client/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.cubeonclient.hud.CubeOnClient"
+    ],
+    "client": [
+      "net.cubeonclient.hud.CubeOnClientMod"
+    ],
+    "preLaunch": [
+      "net.cubeonclient.hud.boot.FullSpeed"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "cubeon-appearance.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-reconnect.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-accounts.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-accounts-recent.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-accounts-friends.mixins.json",
+      "environment": "client"
+    },
+    "cubeon-client.mixins.json",
+    {
+      "config": "cubeon-client.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-client-v2.ui.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "cubeon-client.camera-blur.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "${minecraft_range}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

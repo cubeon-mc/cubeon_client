@@ -1,0 +1,14 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "cubeon-client:inter-bold-game.ttf",
+      "size": 13.7931034,
+      "oversample": 1.45,
+      "shift": [
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cubeon
+Comment=Minecraft: Java Edition 26.3, rewritten in Rust
+Exec=cubeon-client
+Icon=cubeon
+Terminal=false
+Categories=Game;
+StartupWMClass=cubeon
+NoDisplay=true

@@ -1,0 +1,7 @@
+Nunito Sans Regular, version 3.6.
+Source: https://github.com/google/fonts/blob/dd96d4f0acd2b76027c3fe3926a214b0c4d40645/ofl/nunitosans/NunitoSans-Regular.ttf
+License: SIL Open Font License 1.1, see nunito-ofl.txt.
+
+The static Regular face is intentional: Minecraft's TTF provider and Java 8
+must render the same weight without variable-font axis support. This is the
+body typeface specified by the original CubeOnClient website and launcher.

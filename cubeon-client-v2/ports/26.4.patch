@@ -1,0 +1,2268 @@
+--- a/com/cubeon/client/hud/CubeonHud.java
++++ b/com/cubeon/client/hud/CubeonHud.java
+@@ -21,7 +21,6 @@
+ import net.minecraft.client.gui.screens.ChatScreen;
+ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+-import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.Font;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+@@ -94,7 +93,7 @@
+ 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("cubeon-client", "overlays"), CubeonHud::render);
+ 	}
+ 
+-	private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
++	private static void render(GuiGraphicsExtractor graphics) {
+ 		Minecraft client = Minecraft.getInstance();
+ 
+ 		if (client.player == null) {
+@@ -124,7 +123,7 @@
+         }
+ 
+         var camera = client.gameRenderer.mainCamera();
+-        EnemyHealthRenderer.render(graphics, client, deltaTracker.getGameTimeDeltaPartialTick(false),
++        EnemyHealthRenderer.render(graphics, client, graphics.deltaTracker().getGameTimeDeltaPartialTick(false),
+                 client.gui.screen() == null, camera.rotation(), camera.position());
+ 	}
+ 
+@@ -681,7 +680,7 @@
+         ExtraHud.render(extraCanvas(context, client, appearance), HudFeatures.at(overlay.ordinal()), x, y, preview,
+                 background(appearance, FPS_BACKGROUND), text(appearance, 0xFFFFFFFF));
+         if (overlay == Overlay.POTIONS) for (int i = 0; i < ExtraHud.effects().size(); i++) {
+-            if (ExtraHud.effects().get(i).icon() instanceof net.minecraft.resources.Identifier icon) { context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, icon, x + 2, y + 1 + i * 12, 10, 10); }
++            if (ExtraHud.effects().get(i).icon() instanceof net.minecraft.resources.Identifier icon) { context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon, x + 2, y + 1 + i * 12, 10, 10); }
+         }
+     }
+     private static com.cubeon.client.ui.ClientUi.Canvas extraCanvas(GuiGraphicsExtractor context, Minecraft client, HudAppearance appearance) {
+--- a/com/cubeon/client/hud/screen/ClientUiDraw.java
++++ b/com/cubeon/client/hud/screen/ClientUiDraw.java
+@@ -2,7 +2,6 @@
+ 
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.resources.Identifier;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import java.util.HashMap;
+ import java.util.Map;
+ 
+@@ -14,7 +13,7 @@
+                       int regionW, int regionH, int textureW, int textureH, int color) {
+         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
+         Identifier texture = TEXTURES.computeIfAbsent(path, value -> Identifier.fromNamespaceAndPath("cubeon-client", value));
+-        context.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, (float)u, (float)v,
++        context.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, x, y, (float)u, (float)v,
+                 w, h, regionW, regionH, textureW, textureH, color);
+     }
+ }
+--- a/com/cubeon/client/hud/screen/MoveOverlayScreen.java
++++ b/com/cubeon/client/hud/screen/MoveOverlayScreen.java
+@@ -57,15 +57,16 @@
+ 	protected void init() { }
+ 
+ 	@Override
+-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++	public void extractBackground(GuiGraphicsExtractor graphics) {
+ 		// Translucent darkening instead of the vanilla background, so the world and the
+ 		// real HUD stay visible while choosing a spot.
+ 		graphics.fill(0, 0, this.width, this.height, 0x22000000);
+ 	}
+ 
+ 	@Override
+-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
++	public void extractRenderState(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
++		super.extractRenderState(graphics);
+ 
+ 		if (this.minecraft == null) {
+ 			return;
+--- a/com/cubeon/client/hud/screen/SkinLibraryScreen.java
++++ b/com/cubeon/client/hud/screen/SkinLibraryScreen.java
+@@ -20,13 +20,14 @@
+     private final SkinNative nativeSkin=new SkinNative();
+     private final SkinMenu menu=new SkinMenu(nativeSkin);
+     public SkinLibraryScreen(Screen parent) { super(Component.translatable("cubeonclient.cosmetics.title")); this.parent=parent; }
+-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+-        if (minecraft.level == null) extractPanorama(graphics, partialTick);
++    @Override public void extractBackground(GuiGraphicsExtractor graphics) {
++        if (minecraft.level == null) extractPanorama(graphics);
+         extractBlurredBackground(graphics);
+     }
+ 
+-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
++    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
++        super.extractRenderState(graphics);
+         menu.render(canvas(graphics), this.width, this.height, mouseX, mouseY);
+         syncTextInput();
+         var search = menu.search();
+--- a/net/cubeonclient/client/account/AccountButton.java
++++ b/net/cubeonclient/client/account/AccountButton.java
+@@ -13,7 +13,8 @@
+       this.screen = screen;
+    }
+ 
+-   protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++   protected void extractContents(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+       this.screen.paintButton(graphics, this, mouseX, mouseY);
+    }
+ }
+--- a/net/cubeonclient/client/account/AccountDropdown.java
++++ b/net/cubeonclient/client/account/AccountDropdown.java
+@@ -107,7 +107,7 @@
+       }
+ 
+       boolean open = Minecraft.getInstance().gui.screen() instanceof AccountDropdown list && list.closingAt == 0L;
+-      drawButton(g, button.getX() * 3, button.getY() * 3, guiWidth * 3, name, !open && button.isHoveredOrFocused(), open);
++      drawButton(g, button.getX() * 3, button.getY() * 3, guiWidth * 3, name, !open && (button.isHovered() || button.isFocused()), open);
+       headerPixels = Fx.pixels(g, button.getX() * 3, button.getY() * 3, guiWidth * 3, 60);
+       g.pose().popMatrix();
+    }
+@@ -133,20 +133,21 @@
+    }
+ 
+    @Override
+-   public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor g) {
+       Screen parent = this.parentScreen();
+       if (parent != null) {
+-         parent.extractBackground(g, -1, -1, delta);
++         g.extractWithoutMouse(() -> parent.extractBackground(g));
+       } else {
+-         super.extractBackground(g, mouseX, mouseY, delta);
++         super.extractBackground(g);
+       }
+    }
+ 
+    @Override
+-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor g) {
++      int mouseX = g.mouseX(), mouseY = g.mouseY();
+       Screen parent = this.parentScreen();
+       if (parent != null) {
+-         parent.extractRenderState(g, -1, -1, delta);
++         g.extractWithoutMouse(() -> parent.extractRenderState(g));
+       }
+ 
+       g.nextStratum();
+--- a/net/cubeonclient/client/account/AccountScreenBase.java
++++ b/net/cubeonclient/client/account/AccountScreenBase.java
+@@ -37,7 +37,7 @@
+       return "Minecraft Accounts";
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       int x = (this.width - this.panelWidth()) / 2;
+       int y = this.panelTop();
+       graphics.fill(0, 0, this.width, this.height, 0xB80A0D0B);
+--- a/net/cubeonclient/client/account/MultiplayerAccountButton.java
++++ b/net/cubeonclient/client/account/MultiplayerAccountButton.java
+@@ -16,12 +16,13 @@
+       super(MultiplayerHeader.buttonX(parent.width), 6, 64, 20, Component.literal("Accounts"), button -> AccountSwitcher.open(parent), DEFAULT_NARRATION);
+    }
+ 
+-   protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++   protected void extractContents(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+       MultiplayerAccountButton.Painter custom = painter;
+       if (custom != null) {
+          custom.paint(this, graphics, mouseX, mouseY);
+       } else {
+-         CubeOnUI.button(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), false, this.isHoveredOrFocused());
++         CubeOnUI.button(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), false, (this.isHovered() || this.isFocused()));
+          Font font = Minecraft.getInstance().font;
+          graphics.text(
+             font, this.getMessage(), this.getX() + (this.getWidth() - font.width(this.getMessage())) / 2, this.getY() + (this.getHeight() - 9) / 2, -1, false
+--- a/net/cubeonclient/client/account/VersionAccountServices.java
++++ b/net/cubeonclient/client/account/VersionAccountServices.java
+@@ -34,7 +34,7 @@
+    public static PreparedAccount prepare(Minecraft client, LauncherAccounts.Grant grant) throws Exception {
+       boolean offline = "OFFLINE".equals(grant.accountType);
+       User user = new User(grant.username, UUID.fromString(grant.uuid), grant.accessToken, Optional.empty(), Optional.empty());
+-      MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(client.getProxy());
++      MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(client.getProxy(), net.minecraft.SharedConstants.getCurrentVersion().name());
+       UserApiService api = offline ? UserApiService.OFFLINE : discovery.createUserApiService(grant.accessToken);
+       ProfileResult profile = offline
+          ? new ProfileResult(new GameProfile(user.getProfileId(), user.getName()))
+--- a/net/cubeonclient/client/reconnect/mixin/ReconnectMenuMixin.java
++++ b/net/cubeonclient/client/reconnect/mixin/ReconnectMenuMixin.java
+@@ -13,7 +13,7 @@
+ 
+ @Mixin(Screen.class)
+ public class ReconnectMenuMixin {
+-   @Inject(method = {"init(II)V", "init(Lnet/minecraft/client/Minecraft;II)V"}, at = @At("HEAD"))
++   @Inject(method = "init(II)V", at = @At("HEAD"))
+    private void cubeonclient$forgetServer(CallbackInfo unusedCi) {
+       Object screen = this;
+       if (screen instanceof TitleScreen || screen instanceof JoinMultiplayerScreen || screen instanceof SelectWorldScreen || screen instanceof RealmsScreen) {
+--- a/net/cubeonclient/hud/background/CustomBackground.java
++++ b/net/cubeonclient/hud/background/CustomBackground.java
+@@ -18,8 +18,7 @@
+ import net.minecraft.util.Util;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import com.cubeon.client.skins.CubeonTexture;
+ import net.minecraft.client.renderer.texture.TextureManager;
+ import net.minecraft.resources.Identifier;
+ 
+@@ -106,7 +105,7 @@
+       int drawH = Math.max(1, Math.round(texH * scale));
+       int x = (width - drawW) / 2;
+       int y = (height - drawH) / 2;
+-      g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0.0F, 0.0F, drawW, drawH, texW, texH, texW, texH, -1);
++      g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, id, x, y, 0.0F, 0.0F, drawW, drawH, texW, texH, texW, texH, -1);
+       g.fill(0, 0, width + 1, height + 1, 0x33000000);
+       if (dim >>> 24 != 0) {
+          g.fill(0, 0, width + 1, height + 1, dim);
+@@ -216,7 +215,7 @@
+             Frame frame = frames.get(i);
+             int index = i;
+             Identifier id = Identifier.fromNamespaceAndPath("cubeon-client", "custom_background/" + index);
+-            textures.register(id, new DynamicTexture(() -> "CubeOn Client background " + index, frame.image));
++            CubeonTexture.register(id, frame.image);
+             IDS.add(id);
+             WIDTHS.add(frame.width);
+             HEIGHTS.add(frame.height);
+@@ -400,7 +399,7 @@
+       TextureManager textures = Minecraft.getInstance().getTextureManager();
+       for (Identifier id : IDS) {
+          try {
+-            textures.release(id);
++            CubeonTexture.release(id);
+          } catch (RuntimeException ignored) {
+          }
+       }
+--- a/net/cubeonclient/hud/chat/ChatLines.java
++++ b/net/cubeonclient/hud/chat/ChatLines.java
+@@ -185,7 +185,7 @@
+          }
+ 
+          List<ChatLines.Run> runs = new ArrayList<>();
+-         text.visit((style, string) -> {
++         text.visitUnbounded((style, string) -> {
+             if (!string.isEmpty()) {
+                runs.add(new ChatLines.Run(string, style));
+             }
+@@ -397,7 +397,7 @@
+    private static void chime() {
+       Minecraft client = Minecraft.getInstance();
+       if (client != null && client.getSoundManager() != null) {
+-         client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6F, 0.35F));
++         client.getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 0.6F, 0.35F));
+       }
+    }
+ 
+--- a/net/cubeonclient/hud/discover/DiscoverButton.java
++++ b/net/cubeonclient/hud/discover/DiscoverButton.java
+@@ -4,7 +4,6 @@
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.components.Button;
+ import net.minecraft.client.gui.components.Button.OnPress;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+ 
+@@ -27,11 +26,11 @@
+       this.setSize(Math.round(100.0F * times), Math.round(20.0F * times));
+    }
+ 
+-   protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   protected void extractContents(GuiGraphicsExtractor graphics) {
+       graphics.pose().pushMatrix();
+       graphics.pose().translate(this.getX(), this.getY());
+       graphics.pose().scale(this.size, this.size);
+-      graphics.blitSprite(RenderPipelines.GUI_TEXTURED, !this.active ? OFF : (this.isHoveredOrFocused() ? HOT : PLAIN), 0, 0, 100, 20);
++      graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, !this.active ? OFF : ((this.isHovered() || this.isFocused()) ? HOT : PLAIN), 0, 0, 100, 20);
+       graphics.centeredText(Minecraft.getInstance().font, this.getMessage(), 50, 6, this.active ? -1 : -6250336);
+       graphics.pose().popMatrix();
+    }
+--- a/net/cubeonclient/hud/discover/DiscoverList.java
++++ b/net/cubeonclient/hud/discover/DiscoverList.java
+@@ -18,7 +18,6 @@
+ import net.minecraft.client.multiplayer.ServerData;
+ import net.minecraft.client.multiplayer.ServerList;
+ import net.minecraft.client.multiplayer.ServerData.State;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.client.server.LanServer;
+ import net.minecraft.network.chat.CommonComponents;
+ import net.minecraft.network.chat.Component;
+@@ -263,7 +262,7 @@
+       public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+          graphics.pose().pushMatrix();
+          graphics.pose().translate(-100000.0F, 0.0F);
+-         super.extractContent(graphics, -1073741824, -1073741824, false, delta);
++         graphics.extractWithoutMouse(() -> super.extractContent(graphics, false));
+          graphics.pose().popMatrix();
+          Font font = Minecraft.getInstance().font;
+          ServerData server = this.getServerData();
+@@ -324,7 +323,7 @@
+          int lines = featured ? 2 : 1;
+          int height = 19 + lines * 11 - 2;
+          int top = p.y() + (65 - height) / 2;
+-         graphics.blit(RenderPipelines.GUI_TEXTURED, this.icon == null ? DiscoverList.NO_ICON : this.icon, p.nameX(), top, 0.0F, 0.0F, 16, 16, 16, 16);
++         graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.icon == null ? DiscoverList.NO_ICON : this.icon, p.nameX(), top, 0.0F, 0.0F, 16, 16, 16, 16);
+          int textX = p.nameX() + 16 + 5;
+          int room = p.nameX() + p.nameWidth() - textX;
+          String name = server.name == null ? "" : server.name;
+@@ -368,7 +367,7 @@
+                text = this.listed != null && this.listed.players() >= 0 ? DiscoverList.players(this.listed.players()) : "Pinging...";
+          }
+ 
+-         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, bars, x, y, 10, 8);
++         graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, bars, x, y, 10, 8);
+          int room = width - 14;
+          if (font.width(text) > room) {
+             text = font.plainSubstrByWidth(text, Math.max(0, room - font.width("..."))) + "...";
+--- a/net/cubeonclient/hud/discover/DiscoverServersScreen.java
++++ b/net/cubeonclient/hud/discover/DiscoverServersScreen.java
+@@ -24,7 +24,6 @@
+ import net.minecraft.client.multiplayer.ServerList;
+ import net.minecraft.client.multiplayer.ServerData.Type;
+ import net.minecraft.client.multiplayer.resolver.ServerAddress;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.CommonComponents;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+@@ -206,19 +205,19 @@
+       }
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       MenuShell.backdrop(graphics);
+       this.minecraft.gui.hud.extractDeferredSubtitles();
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor graphics) {
+       int dim = (int)Math.round(255.0 * ClientPreferences.number("menu_dim", 40.0, 0.0, 80.0) / 100.0);
+       if (dim > 0) {
+          graphics.fill(0, 0, this.width, this.height, Fx.alpha(-16184820, dim));
+       }
+ 
+       this.frame(graphics);
+-      super.extractRenderState(graphics, mouseX, mouseY, delta);
++      super.extractRenderState(graphics);
+       List<Component> lines = this.notice;
+       if (lines != null && this.list != null) {
+          int y = this.list.getY() + (this.list.getHeight() - lines.size() * (9 + 2)) / 2;
+@@ -250,7 +249,7 @@
+       int middle = this.boxX + this.boxWidth / 2;
+       int block = 46 + 9 - 1;
+       int y = top + (this.pictureHeight - 1 - block) / 2;
+-      graphics.blit(RenderPipelines.GUI_TEXTURED, TROPHY, middle - 12, y, 0.0F, 0.0F, 24, 24, 24, 24);
++      graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, TROPHY, middle - 12, y, 0.0F, 0.0F, 24, 24, 24, 24);
+       graphics.pose().pushMatrix();
+       graphics.pose().translate(middle, y + 24 + 3);
+       graphics.pose().scale(2.0F, 2.0F);
+--- a/net/cubeonclient/hud/discover/DiscoverWebsiteButton.java
++++ b/net/cubeonclient/hud/discover/DiscoverWebsiteButton.java
+@@ -27,7 +27,7 @@
+       super(0, 0, 80, 20, Component.literal("Own a server? List it here for free"), button -> Blaze3D.openUri(SITE), DEFAULT_NARRATION);
+    }
+ 
+-   protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   protected void extractContents(GuiGraphicsExtractor g) {
+       g.pose().pushMatrix();
+       g.pose().scale(0.33333334F, 0.33333334F);
+       Fx.sync(g);
+@@ -43,7 +43,7 @@
+       int drawn = guiWidth * 3;
+       float middle = y + 30.0F;
+       int textX = x + 14 + Math.round(26.0F) + 10;
+-      Fx.titlePlate(g, x, y, drawn, 60, 14, Fx.anim("discover-website", this.isHoveredOrFocused(), 120));
++      Fx.titlePlate(g, x, y, drawn, 60, 14, Fx.anim("discover-website", (this.isHovered() || this.isFocused()), 120));
+       Fx.icon(g, "\ue145", x + 14 + 13.0F, middle, 26.0F, -1);
+       Fx.text(g, "Own a server?", textX, y + 20.0F, 14.0F, false, -2236963);
+       Fx.text(g, "List it here for free", textX, y + 39.0F, 18.0F, true, -1);
+--- a/net/cubeonclient/hud/gui/Fx.java
++++ b/net/cubeonclient/hud/gui/Fx.java
+@@ -19,7 +19,6 @@
+ import net.minecraft.client.gui.Font;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.screens.Screen;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.client.renderer.state.gui.GuiRenderState;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.network.chat.Style;
+@@ -373,7 +372,7 @@
+       d.enter(g);
+       try {
+          RoundedHead.drawSkin(px, (dx, dy, width, height, u, v, textureSize) -> g.blit(
+-            RenderPipelines.GUI_TEXTURED, skin, x0 + inset + dx, y0 + inset + dy, u, v,
++            net.minecraft.client.gui.GuiPipeline.TEXTURED, skin, x0 + inset + dx, y0 + inset + dy, u, v,
+             width, height, width, height, textureSize, textureSize, tint));
+       } finally {
+          d.leave(g);
+@@ -424,7 +423,7 @@
+          int pw = Math.max(1, d.x(x + w) - x0);
+          int ph = Math.max(1, d.y(y + h) - y0);
+          d.enter(g);
+-         g.blit(RenderPipelines.GUI_TEXTURED, texture, x0, y0, 0.0F, 0.0F, pw, ph, pw, ph, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, x0, y0, 0.0F, 0.0F, pw, ph, pw, ph, color);
+          d.leave(g);
+       }
+    }
+@@ -449,24 +448,24 @@
+             boolean thinDown = w - d >= 1 && w - d <= 2;
+             if (!thinAcross || !thinDown && w != d) {
+                if (thinAcross) {
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 0.0F, r, h, r, d, d, d, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y, r, 0.0F, r, h, r, d, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 0.0F, r, h, r, d, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y, r, 0.0F, r, h, r, d, d, d, color);
+                   fill(g, x + r, y, x + w - r, y + h, color);
+                } else if (thinDown) {
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 0.0F, w, r, d, r, d, d, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + h - r, 0.0F, r, w, r, d, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 0.0F, w, r, d, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + h - r, 0.0F, r, w, r, d, r, d, d, color);
+                   fill(g, x, y + r, x + w, y + h - r, color);
+                } else {
+                   fill(g, x + r, y, x + w - r, y + r, color);
+                   fill(g, x, y + r, x + w, y + h - r, color);
+                   fill(g, x + r, y + h - r, x + w - r, y + h, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 0.0F, r, r, d, d, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y, r, 0.0F, r, r, d, d, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + h - r, 0.0F, r, r, r, d, d, color);
+-                  g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y + h - r, r, r, r, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 0.0F, r, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y, r, 0.0F, r, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + h - r, 0.0F, r, r, r, d, d, color);
++                  g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y + h - r, r, r, r, r, d, d, color);
+                }
+             } else {
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 0.0F, w, h, d, d, d, d, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 0.0F, w, h, d, d, d, d, color);
+             }
+          }
+       }
+@@ -505,8 +504,8 @@
+ 
+          Identifier ends = TOPS[r];
+          int h = Math.max(12, t);
+-         g.blit(RenderPipelines.GUI_TEXTURED, ends, x0, y0, 0.0F, 0.0F, r, h, r * 2, h, color);
+-         g.blit(RenderPipelines.GUI_TEXTURED, ends, x0 + pw - r, y0, r, 0.0F, r, h, r * 2, h, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ends, x0, y0, 0.0F, 0.0F, r, h, r * 2, h, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ends, x0 + pw - r, y0, r, 0.0F, r, h, r * 2, h, color);
+          d.leave(g);
+       }
+    }
+@@ -552,10 +551,10 @@
+          if (r > b) {
+             Identifier t = RINGS[b][r];
+             int across = r * 2;
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x0, y0, 0.0F, 0.0F, r, r, across, across, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x0 + pw - r, y0, r, 0.0F, r, r, across, across, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x0, y0 + ph - r, 0.0F, r, r, r, across, across, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x0 + pw - r, y0 + ph - r, r, r, r, r, across, across, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x0, y0, 0.0F, 0.0F, r, r, across, across, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x0 + pw - r, y0, r, 0.0F, r, r, across, across, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x0, y0 + ph - r, 0.0F, r, r, r, across, across, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x0 + pw - r, y0 + ph - r, r, r, r, r, across, across, color);
+          } else {
+             r = 0;
+          }
+@@ -598,16 +597,16 @@
+          int p = 12;
+          switch (side) {
+             case 'b':
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + h - p, 0.0F, 14 + h - p, w, p, w, 16, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + h - p, 0.0F, 14 + h - p, w, p, w, 16, color);
+                break;
+             case 'l':
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 2 - w, 0.0F, p, h, 16, h, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 2 - w, 0.0F, p, h, 16, h, color);
+                break;
+             case 't':
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 2 - h, w, p, w, 16, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 2 - h, w, p, w, 16, color);
+                break;
+             default:
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - p, y, 14 + w - p, 0.0F, p, h, 16, h, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - p, y, 14 + w - p, 0.0F, p, h, 16, h, color);
+          }
+       }
+    }
+@@ -628,10 +627,10 @@
+             edge(g, VM_R, 'r', x + w - b, y + r, b, h - r * 2, color);
+             Identifier t = RINGS[b][r];
+             int d = r * 2;
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, 0.0F, 0.0F, r, r, d, d, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y, r, 0.0F, r, r, d, d, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + h - r, 0.0F, r, r, r, d, d, color);
+-            g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y + h - r, r, r, r, r, d, d, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, 0.0F, 0.0F, r, r, d, d, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y, r, 0.0F, r, r, d, d, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + h - r, 0.0F, r, r, r, d, d, color);
++            g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y + h - r, r, r, r, r, d, d, color);
+          }
+       }
+    }
+@@ -706,7 +705,7 @@
+ 
+    private static void shadowPiece(GuiGraphicsExtractor g, Identifier t, int x, int y, int w, int h, int u, int v, int rw, int rh, int size) {
+       if (w > 0 && h > 0) {
+-         g.blit(RenderPipelines.GUI_TEXTURED, t, x, y, u, v, w, h, rw, rh, size, size, -1);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y, u, v, w, h, rw, rh, size, size, -1);
+       }
+    }
+ 
+@@ -729,8 +728,8 @@
+             int capEnd = Math.min(to, r);
+             if (capEnd > from) {
+                fill(g, x + r, y + from, x + w - r, y + capEnd, color);
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + from, 0.0F, from, r, capEnd - from, across, across, color);
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y + from, r, from, r, capEnd - from, across, across, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + from, 0.0F, from, r, capEnd - from, across, across, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y + from, r, from, r, capEnd - from, across, across, color);
+             }
+ 
+             fill(g, x, y + Math.max(from, r), x + w, y + Math.min(to, h - r), color);
+@@ -738,8 +737,8 @@
+             if (to > footStart) {
+                int row = r + footStart - (h - r);
+                fill(g, x + r, y + footStart, x + w - r, y + to, color);
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x, y + footStart, 0.0F, row, r, to - footStart, across, across, color);
+-               g.blit(RenderPipelines.GUI_TEXTURED, t, x + w - r, y + footStart, r, row, r, to - footStart, across, across, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x, y + footStart, 0.0F, row, r, to - footStart, across, across, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, t, x + w - r, y + footStart, r, row, r, to - footStart, across, across, color);
+             }
+          }
+       }
+@@ -871,13 +870,13 @@
+ 
+    private static void lightStrip(GuiGraphicsExtractor g, int x, int y, int w, int h, int from, int across, int color) {
+       if (w > 0 && h > 0) {
+-         g.blit(RenderPipelines.GUI_TEXTURED, RAMP_WHITE, x, y, x - from, 0.0F, w, h, across, h, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, RAMP_WHITE, x, y, x - from, 0.0F, w, h, across, h, color);
+       }
+    }
+ 
+    private static void cornerLight(GuiGraphicsExtractor g, Identifier circle, int x, int y, float u, float v, int w, int h, int rw, int rh, int size, int color) {
+       if (w > 0 && h > 0 && color >>> 24 != 0) {
+-         g.blit(RenderPipelines.GUI_TEXTURED, circle, x, y, u, v, w, h, rw, rh, size, size, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, circle, x, y, u, v, w, h, rw, rh, size, size, color);
+       }
+    }
+ 
+@@ -1081,7 +1080,7 @@
+          int ph = Math.max(1, d.y(y + h) - y0);
+          Identifier picked = iconCopy(texture, Math.max(pw, ph));
+          d.enter(g);
+-         g.blit(RenderPipelines.GUI_TEXTURED, picked, x0, y0, 0.0F, 0.0F, pw, ph, pw, ph, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, picked, x0, y0, 0.0F, 0.0F, pw, ph, pw, ph, color);
+          d.leave(g);
+       }
+    }
+--- a/net/cubeonclient/hud/gui/FxText.java
++++ b/net/cubeonclient/hud/gui/FxText.java
+@@ -8,10 +8,8 @@
+ import java.nio.ByteBuffer;
+ import java.util.ArrayList;
+ import java.util.List;
+-import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import com.cubeon.client.skins.CubeonTexture;
+ import net.minecraft.resources.Identifier;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -149,7 +147,7 @@
+ 
+             FxText.Cell cell = cell(face, code, size, phase);
+             if (cell != BLANK) {
+-               g.blit(RenderPipelines.GUI_TEXTURED, cell.page, px + cell.dx, baseline + cell.dy, cell.u, cell.v, cell.w, cell.h, 512, 512, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, cell.page, px + cell.dx, baseline + cell.dy, cell.u, cell.v, cell.w, cell.h, 512, 512, color);
+             }
+ 
+             pen += (column ? face.digitCell() : advance) * size;
+@@ -206,7 +204,7 @@
+       bottom = Math.min(512, bottom);
+       if (!rowsBroken && top < bottom && (top != 0 || bottom != 512)) {
+          try {
+-            GpuTexture texture = page.texture.getTexture();
++            GpuTexture texture = page.texture.texture();
+             if (texture != null && !texture.isClosed()) {
+                ByteBuffer rows = page.image.getPixelBytes().slice(top * 512 * 4, (bottom - top) * 512 * 4);
+                RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, rows, 0, 0, 0, top, 512, bottom - top);
+@@ -388,8 +386,7 @@
+       int number = PAGES.size();
+       page.id = Identifier.fromNamespaceAndPath("cubeon-client", "dynamic/fx_text_" + number);
+       page.image = new NativeImage(Format.RGBA, 512, 512, true);
+-      page.texture = new DynamicTexture(() -> "CubeOnClient menu text " + number, page.image);
+-      Minecraft.getInstance().getTextureManager().register(page.id, page.texture);
++      page.texture = CubeonTexture.register(page.id, page.image);
+       PAGES.add(page);
+       return page;
+    }
+@@ -411,7 +408,7 @@
+ 
+    private static final class Page {
+       Identifier id;
+-      DynamicTexture texture;
++      CubeonTexture texture;
+       NativeImage image;
+       int x;
+       int y;
+--- a/net/cubeonclient/hud/gui/PicturesAhead.java
++++ b/net/cubeonclient/hud/gui/PicturesAhead.java
+@@ -5,11 +5,9 @@
+ import java.util.concurrent.ConcurrentLinkedQueue;
+ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+-import java.util.function.Function;
+ import net.cubeonclient.hud.mixin.client.TextureManagerAccessor;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.renderer.texture.ReloadableTexture;
+-import net.minecraft.client.renderer.texture.SimpleTexture;
++import net.minecraft.client.renderer.texture.TextureProvider2d;
+ import net.minecraft.client.renderer.texture.TextureContents;
+ import net.minecraft.client.renderer.texture.TextureManager;
+ import net.minecraft.resources.Identifier;
+@@ -33,10 +31,6 @@
+    }
+ 
+    public static void request(Identifier id) {
+-      request(id, SimpleTexture::new);
+-   }
+-
+-   public static void request(Identifier id, Function<Identifier, ReloadableTexture> make) {
+       if (!broken && id != null) {
+          Minecraft mc = Minecraft.getInstance();
+ 
+@@ -50,7 +44,6 @@
+                return;
+             }
+ 
+-            ReloadableTexture texture = make.apply(id);
+             ResourceManager files = mc.getResourceManager();
+             ASKED.add(id);
+ 
+@@ -59,11 +52,11 @@
+                   TextureContents contents = null;
+ 
+                   try {
+-                     contents = texture.loadContents(files);
++                     contents = TextureProvider2d.INSTANCE.prepareState(files, id);
+                   } catch (Throwable var5) {
+                   }
+ 
+-                  READ.add(new PicturesAhead.Read(id, texture, contents));
++                  READ.add(new PicturesAhead.Read(id, contents));
+                });
+             } catch (RuntimeException rejected) {
+                ASKED.remove(id);
+@@ -97,17 +90,16 @@
+                      break;
+                   }
+ 
++                  ReadyTexture texture = new ReadyTexture(contents);
+                   applied = true;
+-                  read.texture().apply(contents);
+-                  textures.register(read.id(), read.texture());
++                  try {
++                     textures.registerProvider(read.id(), texture);
++                  } finally {
++                     texture.closeUnclaimed();
++                  }
+                   sent += large ? 4 : 1;
+                }
+             } catch (Throwable failure) {
+-               try {
+-                  read.texture().close();
+-               } catch (Throwable var12) {
+-               }
+-
+                giveUp(failure);
+             } finally {
+                if (!applied && contents != null) {
+@@ -166,6 +158,27 @@
+       }
+    }
+ 
+-   private record Read(Identifier id, ReloadableTexture texture, TextureContents contents) {
++   private record Read(Identifier id, TextureContents contents) { }
++
++   private static final class ReadyTexture extends TextureProvider2d {
++      private TextureContents contents;
++
++      ReadyTexture(TextureContents contents) {
++         this.contents = contents;
++      }
++
++      @Override
++      public TextureContents prepareState(ResourceManager files, Identifier id) throws java.io.IOException {
++         TextureContents ready = contents;
++         contents = null;
++         return ready == null ? super.prepareState(files, id) : ready;
++      }
++
++      void closeUnclaimed() {
++         if (contents != null) {
++            contents.close();
++            contents = null;
++         }
++      }
+    }
+ }
+--- a/net/cubeonclient/hud/gui/RoundPicture.java
++++ b/net/cubeonclient/hud/gui/RoundPicture.java
+@@ -2,14 +2,12 @@
+ 
+ import com.mojang.blaze3d.platform.NativeImage;
+ import com.mojang.blaze3d.platform.NativeImage.Format;
+-import com.mojang.blaze3d.systems.RenderSystem;
+ import com.mojang.renderpearl.api.textures.FilterMode;
+ import java.io.IOException;
+ import java.io.InputStream;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import com.cubeon.client.skins.CubeonTexture;
+ import net.minecraft.resources.Identifier;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -27,7 +25,7 @@
+    private final Identifier wholeId;
+    private int[] whole;
+    private final Identifier cornersId;
+-   private DynamicTexture corners;
++   private CubeonTexture corners;
+    private int[] disc;
+    private float cornersZoom;
+ 
+@@ -59,7 +57,7 @@
+             g.pose().pushMatrix();
+             Fx.pixelSpace(g);
+             if (this.whole == null || zoom <= 1.0005F || !this.enlarged(g, box[0], box[1], pw, ph, r, color, zoom)) {
+-               g.blit(RenderPipelines.GUI_TEXTURED, this.id, box[0], box[1], 0.0F, 0.0F, pw, ph, pw, ph, color);
++               g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.id, box[0], box[1], 0.0F, 0.0F, pw, ph, pw, ph, color);
+             }
+ 
+             g.pose().popMatrix();
+@@ -83,10 +81,10 @@
+          this.part(g, x0, y0, pw, ph, r, 0, pw - r, r, zoom, color);
+          this.part(g, x0, y0, pw, ph, r, ph - r, pw - r, ph, zoom, color);
+          int d = r * 2;
+-         g.blit(RenderPipelines.GUI_TEXTURED, this.cornersId, x0, y0, 0.0F, 0.0F, r, r, d, d, color);
+-         g.blit(RenderPipelines.GUI_TEXTURED, this.cornersId, x0 + pw - r, y0, r, 0.0F, r, r, d, d, color);
+-         g.blit(RenderPipelines.GUI_TEXTURED, this.cornersId, x0, y0 + ph - r, 0.0F, r, r, r, d, d, color);
+-         g.blit(RenderPipelines.GUI_TEXTURED, this.cornersId, x0 + pw - r, y0 + ph - r, r, r, r, r, d, d, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.cornersId, x0, y0, 0.0F, 0.0F, r, r, d, d, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.cornersId, x0 + pw - r, y0, r, 0.0F, r, r, d, d, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.cornersId, x0, y0 + ph - r, 0.0F, r, r, r, d, d, color);
++         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.cornersId, x0 + pw - r, y0 + ph - r, r, r, r, r, d, d, color);
+       }
+ 
+       return true;
+@@ -101,7 +99,7 @@
+          float u0 = from(left, pw, zoom);
+          float v0 = from(top, ph, zoom);
+          g.blit(
+-            RenderPipelines.GUI_TEXTURED,
++            net.minecraft.client.gui.GuiPipeline.TEXTURED,
+             this.wholeId,
+             x0 + left,
+             y0 + top,
+@@ -119,7 +117,7 @@
+    }
+ 
+    private void fillCorners(int pw, int ph, int r, float zoom) {
+-      NativeImage image = this.corners.getPixels();
++      NativeImage image = this.corners.pixels();
+       int d = r * 2;
+ 
+       for (int v = 0; v < d; v++) {
+@@ -176,7 +174,7 @@
+                      }
+                   }
+ 
+-                  mc.getTextureManager().register(this.id, new DynamicTexture(() -> this.label, copy));
++                  CubeonTexture.register(this.id, copy);
+                } catch (RuntimeException e) {
+                   copy.close();
+                   throw e;
+@@ -241,7 +239,7 @@
+                }
+             }
+ 
+-            mc.getTextureManager().register(this.wholeId, new RoundPicture.Smooth(this.label + ", whole", all));
++            CubeonTexture.register(this.wholeId, all, FilterMode.LINEAR);
+          } catch (RuntimeException e) {
+             all.close();
+             throw e;
+@@ -257,8 +255,7 @@
+                }
+             }
+ 
+-            DynamicTexture cut = new DynamicTexture(() -> this.label + ", corners", d, d, true);
+-            mc.getTextureManager().register(this.cornersId, cut);
++            CubeonTexture cut = CubeonTexture.register(this.cornersId, new NativeImage(d, d, true));
+             this.disc = solid;
+             this.corners = cut;
+          }
+@@ -321,10 +318,4 @@
+       return Fx.mix(upper, lower, ty);
+    }
+ 
+-   private static final class Smooth extends DynamicTexture {
+-      Smooth(String label, NativeImage image) {
+-         super(() -> label, image);
+-         this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+-      }
+-   }
+ }
+--- a/net/cubeonclient/hud/gui/ScreenBranding.java
++++ b/net/cubeonclient/hud/gui/ScreenBranding.java
+@@ -32,12 +32,12 @@
+                   ScreenBrandingLayout.overlaps(
+                         screen.width, screen.height, box.cubeonclient$left(), box.cubeonclient$top(), box.cubeonclient$width(), box.cubeonclient$height()
+                      )
+-                     || box.cubeonclient$hoveredSlot() != null && box.cubeonclient$hoveredSlot().hasItem()
++                     || box.cubeonclient$hoveredSlot() != null && box.cubeonclient$hoveredSlot().slot().hasItem()
+                )
+          )) {
+             if (!ScreenBrandingLayout.hovered(mouseX, mouseY, ScreenBrandingLayout.x(screen.width), ScreenBrandingLayout.y(screen.height), 24, 24)) {
+                for (AbstractWidget widget : ScreenHooks.widgets(screen)) {
+-                  if (widget.visible && blocked(screen, mouseX, mouseY, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) {
++                  if (widget.isVisible() && blocked(screen, mouseX, mouseY, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) {
+                      return;
+                   }
+                }
+--- a/net/cubeonclient/hud/gui/screens/ClickGUIScreen.java
++++ b/net/cubeonclient/hud/gui/screens/ClickGUIScreen.java
+@@ -144,11 +144,12 @@
+       return module.isHotkeyOnly() ? module.getKeyBinding() != 0 : module.isEnabled();
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       MenuShell.backdrop(graphics);
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor g) {
++      int mouseX = g.mouseX(), mouseY = g.mouseY();
+       Fx.Canvas c = Fx.begin(g, mouseX, mouseY);
+       MenuShell.dialogOpen(this.modal());
+       MenuShell.drawFrame(g, c, MenuShell.Page.MODS);
+--- a/net/cubeonclient/hud/gui/screens/HudEditorScreen.java
++++ b/net/cubeonclient/hud/gui/screens/HudEditorScreen.java
+@@ -98,17 +98,18 @@
+       }
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       graphics.fill(0, 0, this.screenWidth(), this.screenHeight(), CubeOnUI.withAlpha(-16777216, 80));
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+       int pxMouseX = DisplaySpace.mouseX(mouseX);
+       int pxMouseY = DisplaySpace.mouseY(mouseY);
+       DisplaySpace.push(graphics);
+       this.selected = this.draggables.stream().filter(dmx -> dmx.module == this.editor.primary()).findFirst().orElse(null);
+       if (this.dragging == null) {
+-         this.extractBackground(graphics, pxMouseX, pxMouseY, delta);
++         this.extractBackground(graphics);
+          if (this.gridEnabled) {
+             this.renderGrid(graphics);
+          }
+@@ -144,7 +145,7 @@
+          }
+       }
+ 
+-      super.extractRenderState(graphics, mouseX, mouseY, delta);
++      super.extractRenderState(graphics);
+       this.editor.render(graphics, pxMouseX, pxMouseY);
+       DisplaySpace.pop(graphics);
+    }
+--- a/net/cubeonclient/hud/gui/screens/HudOverlayScreen.java
++++ b/net/cubeonclient/hud/gui/screens/HudOverlayScreen.java
+@@ -272,10 +272,11 @@
+       }
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+-   }
+-
+-   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
++   }
++
++   public void extractRenderState(GuiGraphicsExtractor graphics) {
++      int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+       int pxMouseX = DisplaySpace.mouseX(mouseX);
+       int pxMouseY = DisplaySpace.mouseY(mouseY);
+       long now = System.nanoTime();
+@@ -355,7 +356,7 @@
+          this.configTarget = null;
+       }
+ 
+-      super.extractRenderState(graphics, mouseX, mouseY, delta);
++      super.extractRenderState(graphics);
+       this.editor.render(graphics, pxMouseX, pxMouseY);
+       DisplaySpace.pop(graphics);
+    }
+--- a/net/cubeonclient/hud/gui/screens/ModuleConfigScreen.java
++++ b/net/cubeonclient/hud/gui/screens/ModuleConfigScreen.java
+@@ -444,11 +444,13 @@
+       return this.dialog != null || MenuShell.closing();
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       MenuShell.backdrop(graphics);
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor g) {
++      int mouseX = g.mouseX(), mouseY = g.mouseY();
++      float delta = g.partialTicks();
+       Fx.Canvas c = Fx.begin(g, mouseX, mouseY);
+       MenuShell.dialogOpen(this.dialog != null);
+       MenuShell.drawFrame(g, c, this.clientSettings() ? MenuShell.Page.SETTINGS : MenuShell.Page.MODS);
+--- a/net/cubeonclient/hud/gui/screens/SocialsScreen.java
++++ b/net/cubeonclient/hud/gui/screens/SocialsScreen.java
+@@ -226,11 +226,12 @@
+       return this.model.selected != null && !this.model.unavailable && !this.model.reconnecting && !this.model.sending() && SocialModel.validMessage(this.draft.text());
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       MenuShell.backdrop(graphics);
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor g) {
++      int mouseX = g.mouseX(), mouseY = g.mouseY();
+       Fx.Canvas c = Fx.begin(g, mouseX, mouseY);
+       MenuShell.dialogOpen(this.dialog != null);
+       MenuShell.drawFrame(g, c, MenuShell.Page.FRIENDS);
+--- a/net/cubeonclient/hud/gui/screens/WaypointsScreen.java
++++ b/net/cubeonclient/hud/gui/screens/WaypointsScreen.java
+@@ -252,11 +252,12 @@
+       return Math.max(0, total - listH());
+    }
+ 
+-   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
++   public void extractBackground(GuiGraphicsExtractor graphics) {
+       MenuShell.backdrop(graphics);
+    }
+ 
+-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++   public void extractRenderState(GuiGraphicsExtractor g) {
++      int mouseX = g.mouseX(), mouseY = g.mouseY();
+       Fx.Canvas c = Fx.begin(g, mouseX, mouseY);
+       MenuShell.dialogOpen(this.dialog != null);
+       this.pop.begin(g, c);
+--- a/net/cubeonclient/hud/gui/widgets/ModuleCard.java
++++ b/net/cubeonclient/hud/gui/widgets/ModuleCard.java
+@@ -10,7 +10,6 @@
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.input.MouseButtonEvent;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.Component;
+ 
+ public class ModuleCard {
+@@ -88,7 +87,7 @@
+       int iconX = this.x + this.width / 2 - iconSize / 2;
+       int iconY = this.y + 39;
+       graphics.blit(
+-         RenderPipelines.GUI_TEXTURED,
++         net.minecraft.client.gui.GuiPipeline.TEXTURED,
+          CubeOnUI.icon(this.module),
+          iconX,
+          iconY,
+--- a/net/cubeonclient/hud/launcher/LauncherRenderer.java
++++ b/net/cubeonclient/hud/launcher/LauncherRenderer.java
+@@ -14,7 +14,6 @@
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.Font;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+ 
+@@ -167,7 +166,7 @@
+       int h = Fx.designH();
+       int mx = Math.round(mouseX / scale);
+       int my = Math.round(mouseY / scale);
+-      down = Minecraft.getInstance().mouseHandler.isLeftPressed();
++      down = ((org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 1) != 0);
+       g.pose().pushMatrix();
+       g.pose().scale(scale, scale);
+ 
+@@ -215,7 +214,7 @@
+       int mx = Math.round(mouseX / s);
+       int my = Math.round(mouseY / s);
+       Minecraft mc = Minecraft.getInstance();
+-      down = mc.mouseHandler.isLeftPressed();
++      down = ((org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 1) != 0);
+       float sinceMs = shownAt == 0L ? 1000.0F : (float)(System.nanoTime() - shownAt) / 1000000.0F;
+       float dim = easeOut(sinceMs / 120.0F);
+       float back = 1.0F;
+@@ -352,7 +351,7 @@
+       int my = Math.round(mouseY / s);
+       tooltip = null;
+       tooltipAbove = false;
+-      down = Minecraft.getInstance().mouseHandler.isLeftPressed();
++      down = ((org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 1) != 0);
+       g.pose().pushMatrix();
+       g.pose().scale(s, s);
+       skinToggle(g, mx, my);
+@@ -413,7 +412,7 @@
+       boolean hover = Fx.in(mx, my, x, y, size, size);
+       tileSurface(g, id, x, y, size, size, 14, hover);
+       int iconSize = Math.round(size * 0.5F);
+-      g.blit(RenderPipelines.GUI_TEXTURED, icon, x + (size - iconSize) / 2, y + (size - iconSize) / 2, 0.0F, 0.0F, iconSize, iconSize, 16, 16, 16, 16);
++      g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon, x + (size - iconSize) / 2, y + (size - iconSize) / 2, 0.0F, 0.0F, iconSize, iconSize, 16, 16, 16, 16);
+       if (hover) {
+          setTooltip(label, x + size / 2, y + size + 10);
+       }
+--- a/net/cubeonclient/hud/launcher/TitleBackdrop.java
++++ b/net/cubeonclient/hud/launcher/TitleBackdrop.java
+@@ -5,7 +5,6 @@
+ import net.cubeonclient.hud.gui.Fx;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+ 
+ public final class TitleBackdrop {
+    public static final int ART_WIDTH = 960;
+@@ -39,7 +38,7 @@
+       float scale = Math.max((float)width / ART_WIDTH, (float)height / ART_HEIGHT);
+       int sourceW = Math.min(ART_WIDTH, Math.round(width / scale));
+       int sourceH = Math.min(ART_HEIGHT, Math.round(height / scale));
+-      g.blit(RenderPipelines.GUI_TEXTURED, Fx.VERSION_ART, x, y,
++      g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, Fx.VERSION_ART, x, y,
+          (ART_WIDTH - sourceW) / 2.0F, (ART_HEIGHT - sourceH) / 2.0F,
+          width, height, sourceW, sourceH, ART_WIDTH, ART_HEIGHT, tint);
+    }
+--- a/net/cubeonclient/hud/mixin/client/BrandingContainerAccessor.java
++++ b/net/cubeonclient/hud/mixin/client/BrandingContainerAccessor.java
+@@ -1,9 +1,10 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+-import net.minecraft.world.inventory.Slot;
++import net.minecraft.client.gui.components.inventory.SlotWidget;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
++import org.spongepowered.asm.mixin.gen.Invoker;
+ 
+ @Mixin(AbstractContainerScreen.class)
+ public interface BrandingContainerAccessor {
+@@ -19,6 +20,6 @@
+    @Accessor("imageHeight")
+    int cubeonclient$height();
+ 
+-   @Accessor("hoveredSlot")
+-   Slot cubeonclient$hoveredSlot();
++   @Invoker("getHoveredSlot")
++   SlotWidget cubeonclient$hoveredSlot();
+ }
+--- a/net/cubeonclient/hud/mixin/client/ChatHudMixin.java
++++ b/net/cubeonclient/hud/mixin/client/ChatHudMixin.java
+@@ -29,7 +29,7 @@
+    private static final String ADD_MESSAGE = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V";
+    private static final String ADD_VISIBLE = "addMessageToDisplayQueue(Lnet/minecraft/client/multiplayer/chat/GuiMessage;)V";
+    private static final String ADD_STORED = "addMessageToQueue(Lnet/minecraft/client/multiplayer/chat/GuiMessage;)V";
+-   private static final String DRAW = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
++   private static final String DRAW = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
+ 
+    @ModifyVariable(
+       method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
+@@ -71,19 +71,19 @@
+    }
+ 
+    @WrapMethod(
+-      method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"
++      method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"
+    )
+    private void cubeonclient$glide(
+-      GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, DisplayMode mode, boolean other, Operation<Void> original
++      GuiGraphicsExtractor graphics, Font font, int ticks, DisplayMode mode, boolean other, Operation<Void> original
+    ) {
+       float shift = ChatSlide.shift();
+       if (shift == 0.0F) {
+-         original.call(new Object[]{graphics, font, ticks, mouseX, mouseY, mode, other});
++         original.call(new Object[]{graphics, font, ticks, mode, other});
+       } else {
+          ChatSlide.begin(graphics, shift);
+ 
+          try {
+-            original.call(new Object[]{graphics, font, ticks, mouseX, mouseY, mode, other});
++            original.call(new Object[]{graphics, font, ticks, mode, other});
+          } finally {
+             ChatSlide.end(graphics);
+          }
+--- a/net/cubeonclient/hud/mixin/client/ClientConnectionMixin.java
++++ b/net/cubeonclient/hud/mixin/client/ClientConnectionMixin.java
+@@ -49,15 +49,15 @@
+ 
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void cubeonclient$realmLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
+-      WaypointWorldSeed.received(
+-         Minecraft.getInstance().level, packet.commonPlayerSpawnInfo().seed(), packet.commonPlayerSpawnInfo().dimension().toString(), true
++      WaypointWorldSeed.receivedWithoutSeed(
++         Minecraft.getInstance().level, packet.commonPlayerSpawnInfo().dimension().toString(), true
+       );
+    }
+ 
+    @Inject(method = "handleRespawn", at = @At("TAIL"))
+    private void cubeonclient$realmRespawn(ClientboundRespawnPacket packet, CallbackInfo ci) {
+-      WaypointWorldSeed.received(
+-         Minecraft.getInstance().level, packet.commonPlayerSpawnInfo().seed(), packet.commonPlayerSpawnInfo().dimension().toString(), false
++      WaypointWorldSeed.receivedWithoutSeed(
++         Minecraft.getInstance().level, packet.commonPlayerSpawnInfo().dimension().toString(), false
+       );
+    }
+ 
+--- a/net/cubeonclient/hud/mixin/client/ExperimentalParticleBufferAccessor.java
++++ b/net/cubeonclient/hud/mixin/client/ExperimentalParticleBufferAccessor.java
+@@ -1,7 +1,7 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import com.mojang.blaze3d.vertex.BufferBuilder;
+-import com.mojang.renderpearl.api.vertex.VertexFormat;
++import com.mojang.blaze3d.vertex.VertexFormat;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
+ 
+--- a/net/cubeonclient/hud/mixin/client/FastPulseDebugMixin.java
++++ b/net/cubeonclient/hud/mixin/client/FastPulseDebugMixin.java
+@@ -19,7 +19,7 @@
+ import net.minecraft.client.gui.components.debug.DebugEntrySystemSpecs;
+ import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
+ import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.client.gui.components.debug.DebugGroup;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -33,7 +33,7 @@
+    @Unique
+    private static final boolean cubeonclient$debugEnabled = !Boolean.getBoolean("cubeonclient.fastpulse.disableDebugCache");
+    @Unique
+-   private final Map<DebugScreenEntry, FastPulseSnapshot<List<FastPulseDebugLines.Line<Identifier>>>> cubeonclient$debug = new IdentityHashMap<>();
++   private final Map<DebugScreenEntry, FastPulseSnapshot<List<FastPulseDebugLines.Line<DebugGroup>>>> cubeonclient$debug = new IdentityHashMap<>();
+ 
+    @WrapOperation(
+       method = "extractRenderState",
+@@ -46,7 +46,7 @@
+       DebugScreenEntry entry, DebugScreenDisplayer destination, Level level, LevelChunk clientChunk, LevelChunk serverChunk, Operation<Void> original
+    ) {
+       if (cubeonclient$debugEnabled && cubeonclient$canSample(entry)) {
+-         FastPulseSnapshot<List<FastPulseDebugLines.Line<Identifier>>> cache = this.cubeonclient$debug.get(entry);
++         FastPulseSnapshot<List<FastPulseDebugLines.Line<DebugGroup>>> cache = this.cubeonclient$debug.get(entry);
+          if (cache == null) {
+             if (this.cubeonclient$debug.size() >= 8) {
+                this.cubeonclient$debug.clear();
+@@ -58,15 +58,12 @@
+ 
+          long now = System.nanoTime();
+          long generation = FastPulseTextWidths.generation();
+-         List<FastPulseDebugLines.Line<Identifier>> cached = cache.get(level, clientChunk, serverChunk, generation, now);
++         List<FastPulseDebugLines.Line<DebugGroup>> cached = cache.get(level, clientChunk, serverChunk, generation, now);
+          if (cached != null) {
+-            for (FastPulseDebugLines.Line<Identifier> line : cached) {
++            for (FastPulseDebugLines.Line<DebugGroup> line : cached) {
+                switch (line.kind()) {
+                   case 0:
+                      destination.addPriorityLine(line.text().getFirst());
+-                     break;
+-                  case 1:
+-                     destination.addLine(line.text().getFirst());
+                      break;
+                   case 2:
+                      destination.addToGroup(line.group(), line.text());
+--- a/net/cubeonclient/hud/mixin/client/HitboxListMixin.java
++++ b/net/cubeonclient/hud/mixin/client/HitboxListMixin.java
+@@ -6,7 +6,8 @@
+ import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+ import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
+ import net.minecraft.client.renderer.debug.DebugRenderer;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ 
+@@ -16,11 +17,11 @@
+       method = "refreshRendererList",
+       at = @At(
+          value = "INVOKE",
+-         target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isCurrentlyEnabled(Lnet/minecraft/resources/Identifier;)Z"
++         target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isCurrentlyEnabled(Lnet/minecraft/resources/ResourceKey;)Z"
+       ),
+       require = 0
+    )
+-   private boolean cubeonclient$hitboxesByMod(DebugScreenEntryList entries, Identifier entry, Operation<Boolean> original) {
++   private boolean cubeonclient$hitboxesByMod(DebugScreenEntryList entries, ResourceKey<DebugScreenEntry> entry, Operation<Boolean> original) {
+       return (Boolean)original.call(new Object[]{entries, entry}) || DebugScreenEntries.ENTITY_HITBOXES.equals(entry) && HitboxModule.showsHitboxes();
+    }
+ }
+--- a/net/cubeonclient/hud/mixin/client/HudFadeMixin.java
++++ b/net/cubeonclient/hud/mixin/client/HudFadeMixin.java
+@@ -25,7 +25,7 @@
+    }
+ 
+    @ModifyVariable(
+-      method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
++      method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
+       at = @At("HEAD"),
+       argsOnly = true,
+       ordinal = 4,
+--- a/net/cubeonclient/hud/mixin/client/InGameHudMixin.java
++++ b/net/cubeonclient/hud/mixin/client/InGameHudMixin.java
+@@ -1,13 +1,12 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
++import net.minecraft.client.gui.GuiPipeline;
+ import net.cubeonclient.hud.CubeOnClientMod;
+ import net.cubeonclient.hud.core.ModuleManager;
+ import net.cubeonclient.hud.modules.impl.hud.FPSModule;
+ import net.cubeonclient.hud.modules.impl.hud.PotionHUD;
+ import net.cubeonclient.hud.modules.impl.render.Crosshair;
+-import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.Hud;
+@@ -29,12 +28,12 @@
+       method = "extractCrosshair",
+       at = @At(
+          value = "INVOKE",
+-         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
++         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
+          ordinal = 0
+       ),
+       require = 0
+    )
+-   private boolean cubeonclient$vanillaCrosshair(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
++   private boolean cubeonclient$vanillaCrosshair(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
+       ModuleManager mm = ModuleManager.getInstance();
+       if (mm == null) {
+          return true;
+@@ -50,7 +49,7 @@
+    }
+ 
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+-   private void cubeonclient$frame(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
++   private void cubeonclient$frame(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+       FPSModule.onFrame();
+    }
+ 
+@@ -58,20 +57,20 @@
+       method = "extractRenderState",
+       at = @At(
+          value = "INVOKE",
+-         target = "Lnet/minecraft/client/gui/Hud;extractTabList(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"
++         target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
+       )
+    )
+-   private void onRenderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
++   private void onRenderHud(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+       if (!this.minecraft.gui.hud.isHidden()) {
+          CubeOnClientMod instance = CubeOnClientMod.getInstance();
+          if (instance != null && instance.getRenderManager() != null) {
+-            instance.getRenderManager().onRenderHudDirect(graphics, deltaTracker);
++            instance.getRenderManager().onRenderHudDirect(graphics, graphics.deltaTracker());
+          }
+       }
+    }
+ 
+    @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
+-   private void cubeonclient$hideVanillaEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
++   private void cubeonclient$hideVanillaEffects(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+       ModuleManager manager = ModuleManager.getInstance();
+       PotionHUD potionHud = manager == null ? null : manager.getModule(PotionHUD.class);
+       if (potionHud != null && potionHud.replacesVanillaIcons()) {
+--- a/net/cubeonclient/hud/mixin/client/LoadingOverlayMixin.java
++++ b/net/cubeonclient/hud/mixin/client/LoadingOverlayMixin.java
+@@ -3,19 +3,14 @@
+ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+-import com.mojang.blaze3d.platform.NativeImage;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.io.UncheckedIOException;
++import net.minecraft.client.gui.GuiPipeline;
+ import java.util.function.IntSupplier;
+ import net.cubeonclient.hud.boot.LoadingFade;
+ import net.cubeonclient.hud.input.LoadingProgress;
+ import net.cubeonclient.hud.layout.LoadingBar;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.screens.LoadingOverlay;
+-import net.minecraft.client.renderer.RenderPipelines;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import net.minecraft.client.renderer.texture.TextureProvider2d;
+ import net.minecraft.client.renderer.texture.TextureManager;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.packs.resources.ReloadInstance;
+@@ -40,7 +35,7 @@
+    @Shadow
+    private long fadeOutStart;
+    @Unique
+-   private static final Identifier CUBEON_LOGO = Identifier.fromNamespaceAndPath("cubeon-client", "loading-logo");
++   private static final Identifier CUBEON_LOGO = Identifier.fromNamespaceAndPath("cubeon-client", "textures/gui/fx/cubeon-mark.png");
+    @Unique
+    private final LoadingProgress cubeonclient$progress = new LoadingProgress();
+    @Unique
+@@ -61,19 +56,11 @@
+ 
+    @Inject(method = "registerTextures", at = @At("TAIL"))
+    private static void cubeonclient$loadLogo(TextureManager textures, CallbackInfo ci) {
+-      try (InputStream stream = LoadingOverlayMixin.class.getResourceAsStream("/assets/cubeon-client/textures/gui/fx/cubeon-mark.png")) {
+-         if (stream == null) {
+-            throw new IOException("Missing Cubeon loading logo");
+-         }
+-
+-         textures.register(CUBEON_LOGO, new DynamicTexture(() -> "Cubeon loading logo", NativeImage.read(stream)));
+-      } catch (IOException exception) {
+-         throw new UncheckedIOException(exception);
+-      }
++      textures.registerProvider(CUBEON_LOGO, TextureProvider2d.INSTANCE);
+    }
+ 
+    @ModifyExpressionValue(
+-      method = "extractRenderState",
++      method = "fadeOutAnim",
+       at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Util;getMillis()J", ordinal = 0),
+       require = 0
+    )
+@@ -85,13 +72,13 @@
+       method = "extractRenderState",
+       at = @At(
+          value = "INVOKE",
+-         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"
++         target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V"
+       ),
+       require = 0
+    )
+    private void cubeonclient$omitVanillaLogo(
+       GuiGraphicsExtractor graphics,
+-      RenderPipeline pipeline,
++      GuiPipeline pipeline,
+       Identifier texture,
+       int x,
+       int y,
+@@ -118,7 +105,7 @@
+       int logoX = (graphics.guiWidth() - logoSize) / 2;
+       int logoY = logoAreaY + (barWidth - logoSize) / 2;
+       int opacity = Math.max(0, Math.min(255, Math.round(alpha * this.cubeonclient$logoFade * 255.0F))) << 24;
+-      graphics.blit(RenderPipelines.GUI_TEXTURED, CUBEON_LOGO, logoX, logoY, 0.0F, 0.0F, logoSize, logoSize, 128, 128, 128, 128, opacity | 16777215);
++      graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, CUBEON_LOGO, logoX, logoY, 0.0F, 0.0F, logoSize, logoSize, 128, 128, 128, 128, opacity | 16777215);
+       int barY = logoAreaY + barWidth + Math.max(8, barWidth / 9);
+       int barHeight = Math.max(2, barWidth / 42);
+       long now = System.nanoTime();
+--- a/net/cubeonclient/hud/mixin/client/OwnNametagInventoryMixin.java
++++ b/net/cubeonclient/hud/mixin/client/OwnNametagInventoryMixin.java
+@@ -7,24 +7,25 @@
+ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+-@Mixin(InventoryScreen.class)
++@Mixin(EntityPortraitWidget.class)
+ public class OwnNametagInventoryMixin {
+-   @Inject(method = "extractEntityInInventoryFollowsMouse", at = @At("HEAD"))
++   @Inject(method = "extractEntityInInventoryFollowsMouse(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIFFLnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"))
+    private static void cubeonclient$beginInventory(
+-      GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int size, float offset, float mouseX, float mouseY, LivingEntity entity, CallbackInfo ci
++      GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, float mouseX, float mouseY, Entity entity, CallbackInfo ci
+    ) {
+       NametagIconModule.inventoryPreview = true;
+    }
+ 
+-   @Inject(method = "extractEntityInInventoryFollowsMouse", at = @At("TAIL"))
++   @Inject(method = "extractEntityInInventoryFollowsMouse(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIFFLnet/minecraft/world/entity/Entity;)V", at = @At("TAIL"))
+    private static void cubeonclient$inventoryName(
+-      GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int size, float offset, float mouseX, float mouseY, LivingEntity entity, CallbackInfo ci
++      GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, float mouseX, float mouseY, Entity entity, CallbackInfo ci
+    ) {
+       NametagIconModule.inventoryPreview = false;
+       Minecraft mc = Minecraft.getInstance();
+--- a/net/cubeonclient/hud/mixin/client/PanoramaOverlayMixin.java
++++ b/net/cubeonclient/hud/mixin/client/PanoramaOverlayMixin.java
+@@ -1,7 +1,7 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import net.cubeonclient.hud.background.PanoramaOverlayPolicy;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.renderer.Panorama;
+--- a/net/cubeonclient/hud/mixin/client/PauseScreenMixin.java
++++ b/net/cubeonclient/hud/mixin/client/PauseScreenMixin.java
+@@ -96,7 +96,7 @@
+          DisplaySpace.pop(graphics);
+ 
+          for (AbstractWidget widget : ScreenHooks.widgets(this)) {
+-            widget.extractRenderState(graphics, mouseX, mouseY, delta);
++            widget.extractRenderState(graphics);
+          }
+ 
+          if (((PauseScreen)(Object)this).rendersNowPlayingToast()) {
+@@ -145,7 +145,7 @@
+       String clicked = LauncherRenderer.getClickedButton(mouseX, mouseY);
+       if (!MoreMenuHit.owns(clicked)) {
+          for (AbstractWidget widget : ScreenHooks.widgets(self)) {
+-            if (widget.visible && widget.active && widget.isMouseOver(event.x(), event.y())) {
++            if (widget.isVisible() && widget.active && widget.isMouseOver(event.x(), event.y())) {
+                return super.mouseClicked(event, bl);
+             }
+          }
+--- a/net/cubeonclient/hud/mixin/client/PostPassAccessor.java
++++ b/net/cubeonclient/hud/mixin/client/PostPassAccessor.java
+@@ -1,7 +1,7 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import com.mojang.renderpearl.api.buffers.GpuBuffer;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import java.util.Map;
+ import net.minecraft.client.renderer.PostPass;
+ import org.spongepowered.asm.mixin.Mixin;
+--- a/net/cubeonclient/hud/mixin/client/ServerListDragMixin.java
++++ b/net/cubeonclient/hud/mixin/client/ServerListDragMixin.java
+@@ -13,7 +13,8 @@
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Coerce;
+ import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.ModifyVariable;
++import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
++import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+ @Mixin(AbstractSelectionList.class)
+@@ -41,7 +42,7 @@
+    protected abstract void swap(int var1, int var2);
+ 
+    @Inject(method = "extractItem", at = @At("HEAD"), cancellable = true)
+-   private void cubeonclient$makeRoom(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float tickDelta, @Coerce LayoutElement entry, CallbackInfo info) {
++   private void cubeonclient$makeRoom(GuiGraphicsExtractor ctx, @Coerce LayoutElement entry, CallbackInfo info) {
+       this.cubeonclient$shifted = null;
+       if ((Object)this instanceof ServerSelectionList && ServerDrag.carrying()) {
+          int index = this.children().indexOf(entry);
+@@ -61,21 +62,20 @@
+    }
+ 
+    @Inject(method = "extractItem", at = @At("RETURN"))
+-   private void cubeonclient$putBack(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float tickDelta, @Coerce LayoutElement entry, CallbackInfo info) {
++   private void cubeonclient$putBack(GuiGraphicsExtractor ctx, @Coerce LayoutElement entry, CallbackInfo info) {
+       if (this.cubeonclient$shifted == entry) {
+          this.cubeonclient$shifted = null;
+          ctx.pose().popMatrix();
+       }
+    }
+ 
+-   @ModifyVariable(method = "extractWidgetRenderState", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
+-   private int cubeonclient$noHoverX(int mouseX) {
+-      return this.cubeonclient$moving() ? -1 : mouseX;
+-   }
+-
+-   @ModifyVariable(method = "extractWidgetRenderState", at = @At("HEAD"), argsOnly = true, ordinal = 1, require = 0)
+-   private int cubeonclient$noHoverY(int mouseY) {
+-      return this.cubeonclient$moving() ? -1 : mouseY;
++   @WrapMethod(method = "extractWidgetRenderState")
++   private void cubeonclient$drawDragging(GuiGraphicsExtractor graphics, Operation<Void> original) {
++      if (this.cubeonclient$moving()) {
++         graphics.extractWithoutMouse(() -> original.call(graphics));
++      } else {
++         original.call(graphics);
++      }
+    }
+ 
+    @Unique
+--- a/net/cubeonclient/hud/mixin/client/ShulkerTooltipDrawMixin.java
++++ b/net/cubeonclient/hud/mixin/client/ShulkerTooltipDrawMixin.java
+@@ -15,13 +15,13 @@
+ @Mixin(GuiGraphicsExtractor.class)
+ public class ShulkerTooltipDrawMixin {
+    @Inject(
+-      method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",
++      method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;I)V",
+       at = @At("HEAD"),
+       cancellable = true,
+       require = 0
+    )
+    private void cubeonclient$shulkerPanel(
+-      Font font, List<ClientTooltipComponent> components, int x, int y, ClientTooltipPositioner positioner, Identifier style, boolean titled, CallbackInfo info
++      Font font, List<ClientTooltipComponent> components, int x, int y, ClientTooltipPositioner positioner, Identifier style, int titleWidth, CallbackInfo info
+    ) {
+       for (ClientTooltipComponent component : components) {
+          if (component instanceof ShulkerTooltip.Component panel) {
+--- a/net/cubeonclient/hud/mixin/client/TextureManagerAccessor.java
++++ b/net/cubeonclient/hud/mixin/client/TextureManagerAccessor.java
+@@ -1,7 +1,6 @@
+ package net.cubeonclient.hud.mixin.client;
+ 
+ import java.util.Map;
+-import net.minecraft.client.renderer.texture.AbstractTexture;
+ import net.minecraft.client.renderer.texture.TextureManager;
+ import net.minecraft.resources.Identifier;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -10,5 +9,5 @@
+ @Mixin(TextureManager.class)
+ public interface TextureManagerAccessor {
+    @Accessor("byPath")
+-   Map<Identifier, AbstractTexture> cubeonclient$byPath();
++   Map<Identifier, ?> cubeonclient$byPath();
+ }
+--- a/net/cubeonclient/hud/mixin/client/TitleScreenMixin.java
++++ b/net/cubeonclient/hud/mixin/client/TitleScreenMixin.java
+@@ -47,7 +47,7 @@
+    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+    private void onExtractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+       if (LauncherRenderer.usesCubeonMenu()) {
+-         this.extractPanorama(graphics, delta);
++         this.extractPanorama(graphics);
+          ci.cancel();
+       }
+    }
+@@ -63,7 +63,7 @@
+          DisplaySpace.pop(graphics);
+ 
+          for (AbstractWidget widget : ScreenHooks.widgets((Screen)(Object)this)) {
+-            widget.extractRenderState(graphics, mouseX, mouseY, delta);
++            widget.extractRenderState(graphics);
+          }
+ 
+          ci.cancel();
+@@ -100,7 +100,7 @@
+                cir.setReturnValue(true);
+             } else if (LauncherSkinPreference.isCubeOnClientSkinEnabled()) {
+                for (AbstractWidget widget : ScreenHooks.widgets(self)) {
+-                  if (widget.visible && widget.active && widget.isMouseOver(event.x(), event.y())) {
++                  if (widget.isVisible() && widget.active && widget.isMouseOver(event.x(), event.y())) {
+                      return;
+                   }
+                }
+--- a/net/cubeonclient/hud/mixin/client/WeatherRendererMixin.java
++++ b/net/cubeonclient/hud/mixin/client/WeatherRendererMixin.java
+@@ -14,20 +14,11 @@
+ @Mixin(WeatherEffectRenderer.class)
+ public class WeatherRendererMixin {
+    @Inject(
+-      method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
++      method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;Lnet/minecraft/client/renderer/oit/OitStage;)V",
+       at = @At("HEAD"),
+       cancellable = true
+    )
+-   private void onRenderWeather(WeatherRenderState state, RenderPass renderPass, CallbackInfo ci) {
+-      cancelWhenWeatherIsHidden(ci);
+-   }
+-
+-   @Inject(
+-      method = "renderOit(Lnet/minecraft/client/renderer/oit/OitStage;Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
+-      at = @At("HEAD"),
+-      cancellable = true
+-   )
+-   private void onRenderWeatherOit(OitStage oitStage, WeatherRenderState state, RenderPass renderPass, CallbackInfo ci) {
++   private void onRenderWeather(WeatherRenderState state, RenderPass renderPass, OitStage stage, CallbackInfo ci) {
+       cancelWhenWeatherIsHidden(ci);
+    }
+ 
+--- a/net/cubeonclient/hud/modules/impl/hud/Keystrokes.java
++++ b/net/cubeonclient/hud/modules/impl/hud/Keystrokes.java
+@@ -117,8 +117,8 @@
+             int rowWidth = size * 3 + gap * 2;
+             int leftWidth = (rowWidth - gap) / 2;
+             int rightWidth = rowWidth - gap - leftWidth;
+-            boolean lmb = liveInput && mc.mouseHandler.isLeftPressed();
+-            boolean rmb = liveInput && mc.mouseHandler.isRightPressed();
++            boolean lmb = liveInput && ((org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 1) != 0);
++            boolean rmb = liveInput && ((org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 4) != 0);
+             this.drawKeyRect(graphics, x, currentY, leftWidth, size, "LMB", liveInput ? this.glow(4, lmb) : 0.0F);
+             this.drawKeyRect(graphics, x + leftWidth + gap, currentY, rightWidth, size, "RMB", liveInput ? this.glow(5, rmb) : 0.0F);
+             currentY += size + gap;
+--- a/net/cubeonclient/hud/modules/impl/hud/PackDisplay.java
++++ b/net/cubeonclient/hud/modules/impl/hud/PackDisplay.java
+@@ -15,8 +15,7 @@
+ import net.cubeonclient.hud.modules.settings.BooleanSetting;
+ import net.cubeonclient.hud.modules.settings.ColorSetting;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import com.cubeon.client.skins.CubeonTexture;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.server.packs.FilePackResources;
+@@ -166,7 +165,7 @@
+             row.iconWidth = image.getWidth();
+             row.iconHeight = image.getHeight();
+             Identifier icon = Identifier.fromNamespaceAndPath("cubeon-client", "active_pack/" + index);
+-            mc.getTextureManager().register(icon, new DynamicTexture(() -> "HUD resource pack", image));
++            CubeonTexture.register(icon, image);
+             row.icon = icon;
+          } catch (IOException | RuntimeException e) {
+             LOGGER.debug("Cannot read active pack icon: {}", pack.packId(), e);
+@@ -177,7 +176,7 @@
+    private void clearIcons() {
+       for (PackDisplay.Row row : this.rows) {
+          if (!row.icon.equals(FALLBACK)) {
+-            mc.getTextureManager().release(row.icon);
++            CubeonTexture.release(row.icon);
+          }
+       }
+ 
+@@ -202,7 +201,7 @@
+             int y = 2;
+ 
+             for (PackDisplay.Row row : this.displayedRows()) {
+-               graphics.blit(RenderPipelines.GUI_TEXTURED, row.icon, 1, y, 0.0F, 0.0F, 32, 32, row.iconWidth, row.iconHeight, row.iconWidth, row.iconHeight);
++               graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, row.icon, 1, y, 0.0F, 0.0F, 32, 32, row.iconWidth, row.iconHeight, row.iconWidth, row.iconHeight);
+                int textX = 41;
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(textX, y);
+--- a/net/cubeonclient/hud/modules/impl/hud/PotionHUD.java
++++ b/net/cubeonclient/hud/modules/impl/hud/PotionHUD.java
+@@ -18,7 +18,6 @@
+ import net.minecraft.client.gui.screens.ChatScreen;
+ import net.minecraft.client.gui.screens.Screen;
+ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.world.effect.MobEffect;
+ import net.minecraft.world.effect.MobEffectInstance;
+ import net.minecraft.world.effect.MobEffects;
+@@ -170,7 +169,7 @@
+          for (int i = 0; i < layout.effects.size(); i++) {
+             if (layout.icons) {
+                graphics.blitSprite(
+-                  RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(layout.effects.get(i).getEffect()), x, rowY + (layout.rowHeight - 4 - 18) / 2, 18, 18
++                  net.minecraft.client.gui.GuiPipeline.TEXTURED, Hud.getMobEffectSprite(layout.effects.get(i).getEffect()), x, rowY + (layout.rowHeight - 4 - 18) / 2, 18, 18
+                );
+             }
+ 
+--- a/net/cubeonclient/hud/modules/impl/render/FreelookModule.java
++++ b/net/cubeonclient/hud/modules/impl/render/FreelookModule.java
+@@ -73,7 +73,7 @@
+ 
+       double zoom = zoomFactor();
+       module.yaw = Mth.wrapDegrees(module.yaw + (float)(cursorDeltaX / zoom) * 0.15F);
+-      module.pitch = Mth.clamp(module.pitch + (float)(cursorDeltaY / zoom) * 0.15F, -90.0F, 90.0F);
++      module.pitch = Math.clamp(module.pitch + (float)(cursorDeltaY / zoom) * 0.15F, -90.0F, 90.0F);
+       return true;
+    }
+ 
+--- a/net/cubeonclient/hud/performance/ExperimentalNameWidths.java
++++ b/net/cubeonclient/hud/performance/ExperimentalNameWidths.java
+@@ -23,7 +23,7 @@
+       }
+ 
+       FastPulseTextRuns<Style> capture = new FastPulseTextRuns<>();
+-      text.visit(
++      text.visitUnbounded(
+          (style, contents) -> capture.add(
+                style.getClass() == Style.class && !style.isObfuscated() && style.getFont() instanceof Resource ? style : null, contents
+             )
+--- a/net/cubeonclient/hud/performance/ExperimentalParticleAir.java
++++ b/net/cubeonclient/hud/performance/ExperimentalParticleAir.java
+@@ -13,7 +13,7 @@
+    }
+ 
+    public static boolean empty(ClientLevel level, AABB box, Vec3 motion) {
+-      if (RenderSystem.isOnRenderThread() && !level.isDebug()) {
++      if (RenderSystem.isOnRenderThread()) {
+          double x0 = box.minX + Math.min(0.0, motion.x) - 1.0000001;
+          double y0 = box.minY + Math.min(0.0, motion.y) - 1.0000001;
+          double z0 = box.minZ + Math.min(0.0, motion.z) - 1.0000001;
+--- a/net/cubeonclient/hud/performance/ExperimentalParticleBatch.java
++++ b/net/cubeonclient/hud/performance/ExperimentalParticleBatch.java
+@@ -4,7 +4,7 @@
+ import com.mojang.blaze3d.vertex.BufferBuilder;
+ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import com.mojang.renderpearl.api.vertex.VertexFormat;
++import com.mojang.blaze3d.vertex.VertexFormat;
+ import java.lang.invoke.MethodHandle;
+ import java.lang.invoke.MethodHandles;
+ import java.lang.invoke.MethodHandles.Lookup;
+--- a/net/cubeonclient/hud/performance/ExperimentalWorldText.java
++++ b/net/cubeonclient/hud/performance/ExperimentalWorldText.java
+@@ -1,7 +1,6 @@
+ package net.cubeonclient.hud.performance;
+ 
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+ import com.mojang.renderpearl.api.textures.GpuTextureView;
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -85,7 +84,7 @@
+          return this.glyphs[0].textureView();
+       }
+ 
+-      public RenderPipeline guiPipeline() {
++      public net.minecraft.client.gui.GuiPipeline guiPipeline() {
+          return this.glyphs[0].guiPipeline();
+       }
+ 
+--- a/net/cubeonclient/hud/performance/FastPulseDebugRecording.java
++++ b/net/cubeonclient/hud/performance/FastPulseDebugRecording.java
+@@ -4,18 +4,22 @@
+ import java.util.Collections;
+ import java.util.List;
+ import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
+-import net.minecraft.resources.Identifier;
++import java.util.function.Consumer;
++import net.minecraft.client.gui.components.debug.DebugGroup;
++import net.minecraft.client.gui.components.debug.DebugFact;
++import net.minecraft.client.gui.components.debug.DebugCustomRenderer;
+ 
+ public final class FastPulseDebugRecording implements DebugScreenDisplayer {
+    private final DebugScreenDisplayer destination;
+-   private final FastPulseDebugLines<Identifier> lines = new FastPulseDebugLines<>();
++   private final FastPulseDebugLines<DebugGroup> lines = new FastPulseDebugLines<>();
++   private boolean cacheable = true;
+ 
+    public FastPulseDebugRecording(DebugScreenDisplayer destination) {
+       this.destination = destination;
+    }
+ 
+-   public List<FastPulseDebugLines.Line<Identifier>> snapshot() {
+-      return this.lines.snapshot();
++   public List<FastPulseDebugLines.Line<DebugGroup>> snapshot() {
++      return cacheable ? this.lines.snapshot() : null;
+    }
+ 
+    public void addPriorityLine(String line) {
+@@ -23,17 +27,22 @@
+       this.lines.add(0, null, Collections.singletonList(line));
+    }
+ 
+-   public void addLine(String line) {
+-      this.destination.addLine(line);
+-      this.lines.add(1, null, Collections.singletonList(line));
++   public void addFactToGroup(DebugGroup group, String title, Consumer<DebugFact> fact) {
++      this.destination.addFactToGroup(group, title, fact);
++      cacheable = false;
+    }
+ 
+-   public void addToGroup(Identifier group, Collection<String> text) {
++   public void addToGroup(DebugGroup group, DebugCustomRenderer renderer) {
++      this.destination.addToGroup(group, renderer);
++      cacheable = false;
++   }
++
++   public void addToGroup(DebugGroup group, Collection<String> text) {
+       this.destination.addToGroup(group, text);
+       this.lines.add(2, group, text);
+    }
+ 
+-   public void addToGroup(Identifier group, String text) {
++   public void addToGroup(DebugGroup group, String text) {
+       this.destination.addToGroup(group, text);
+       this.lines.add(2, group, Collections.singletonList(text));
+    }
+--- a/net/cubeonclient/hud/performance/FastPulseTextBaking.java
++++ b/net/cubeonclient/hud/performance/FastPulseTextBaking.java
+@@ -3,21 +3,18 @@
+ import com.mojang.blaze3d.platform.NativeImage;
+ import com.mojang.blaze3d.systems.RenderSystem;
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+ import com.mojang.renderpearl.api.textures.GpuTextureView;
+ import java.util.ArrayList;
+ import java.util.List;
+ import net.fabricmc.loader.api.FabricLoader;
+-import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.Font.DisplayMode;
+ import net.minecraft.client.gui.Font.GlyphVisitor;
+ import net.minecraft.client.gui.Font.PreparedText;
+ import net.minecraft.client.gui.font.GlyphRenderTypes;
+ import net.minecraft.client.gui.font.TextRenderable;
+ import net.minecraft.client.gui.font.TextRenderable.Styled;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.client.renderer.rendertype.RenderType;
+-import net.minecraft.client.renderer.texture.DynamicTexture;
++import com.cubeon.client.skins.CubeonTexture;
+ import net.minecraft.resources.Identifier;
+ import org.joml.Matrix4f;
+ import org.joml.Matrix4fc;
+@@ -67,7 +64,7 @@
+          long next = FastPulseTextWidths.generation();
+          if (generation != next || fullAt != 0L && System.nanoTime() - fullAt > 60000000000L) {
+             for (FastPulseTextBaking.Page page : PAGES) {
+-               Minecraft.getInstance().getTextureManager().release(page.id);
++               CubeonTexture.release(page.id);
+             }
+ 
+             PAGES.clear();
+@@ -120,7 +117,7 @@
+ 
+       for (TextRenderable glyph : input) {
+          FastPulseTextBaking.Collector collector = new FastPulseTextBaking.Collector();
+-         if (glyph.guiPipeline() == RenderPipelines.GUI_TEXT
++         if (glyph.guiPipeline() == net.minecraft.client.gui.GuiPipeline.TEXT
+             && glyph.getClass().getName().equals("net.minecraft.client.gui.font.glyphs.BakedSheetGlyph$GlyphInstance")) {
+             collector.texture = glyph.textureView();
+             glyph.render(new Matrix4f(), collector, 0, gui);
+@@ -252,10 +249,10 @@
+       }
+ 
+       public GpuTextureView textureView() {
+-         return this.page.texture.getTextureView();
+-      }
+-
+-      public RenderPipeline guiPipeline() {
++         return this.page.texture.textureView();
++      }
++
++      public net.minecraft.client.gui.GuiPipeline guiPipeline() {
+          return this.page.types.guiPipeline();
+       }
+ 
+@@ -396,7 +393,7 @@
+ 
+    private static final class Page {
+       private final Identifier id;
+-      private final DynamicTexture texture;
++      private final CubeonTexture texture;
+       private final GlyphRenderTypes types;
+       private int x;
+       private int y;
+@@ -404,8 +401,7 @@
+ 
+       private Page(int index) {
+          this.id = Identifier.fromNamespaceAndPath("cubeon-client", "fastpulse/text_bake_" + index);
+-         this.texture = new DynamicTexture("FastPulse text baking", 512, 512, true);
+-         Minecraft.getInstance().getTextureManager().register(this.id, this.texture);
++         this.texture = CubeonTexture.register(this.id, new NativeImage(512, 512, true));
+          this.types = GlyphRenderTypes.createForColorTexture(this.id);
+       }
+ 
+@@ -431,8 +427,10 @@
+                }
+             }
+ 
+-            image.copyRect(this.texture.getPixels(), 0, 0, this.x, this.y, width, height, false, false);
+-            RenderSystem.getDevice().createCommandEncoder().writeToTexture(this.texture.getTexture(), image, 0, 0, this.x, this.y);
++            image.copyRect(this.texture.pixels(), 0, 0, this.x, this.y, width, height, false, false);
++            var encoder = RenderSystem.getDevice().createCommandEncoder();
++            image.writeToGpuTexture(encoder, this.texture.texture(), 0, 0, this.x, this.y);
++            encoder.submit();
+          } catch (Throwable var8) {
+             try {
+                image.close();
+--- a/net/cubeonclient/hud/performance/FastPulseTextLayouts.java
++++ b/net/cubeonclient/hud/performance/FastPulseTextLayouts.java
+@@ -15,7 +15,7 @@
+       FormattedText text, int width, Object language, long generation, BiFunction<FormattedText, Integer, List<FormattedCharSequence>> original
+    ) {
+       FastPulseTextRuns<Style> capture = new FastPulseTextRuns<>();
+-      text.visit((style, contents) -> {
++      text.visitUnbounded((style, contents) -> {
+          boolean accepted = capture.add(style.getClass() == Style.class ? style : null, contents);
+          return accepted ? Optional.empty() : Optional.of(Boolean.TRUE);
+       }, Style.EMPTY);
+--- a/net/cubeonclient/hud/performance/FastPulseWorldTextGeometry.java
++++ b/net/cubeonclient/hud/performance/FastPulseWorldTextGeometry.java
+@@ -1,7 +1,6 @@
+ package net.cubeonclient.hud.performance;
+ 
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+ import com.mojang.renderpearl.api.textures.GpuTextureView;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+@@ -175,7 +174,7 @@
+          return this.original.textureView();
+       }
+ 
+-      public RenderPipeline guiPipeline() {
++      public net.minecraft.client.gui.GuiPipeline guiPipeline() {
+          return this.original.guiPipeline();
+       }
+ 
+--- a/net/cubeonclient/hud/render/BlockOverlayRenderer.java
++++ b/net/cubeonclient/hud/render/BlockOverlayRenderer.java
+@@ -4,7 +4,7 @@
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+ import com.mojang.blaze3d.vertex.PoseStack.Pose;
+ import java.util.Arrays;
+-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
++import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+ import net.cubeonclient.hud.core.ModuleManager;
+ import net.cubeonclient.hud.modules.impl.render.BlockOverlayModule;
+ import net.minecraft.client.Minecraft;
+@@ -32,7 +32,7 @@
+    private static final BlockOverlayRenderer.ShapeReader BOX_READER = new BlockOverlayRenderer.ShapeReader(false);
+    private static final BlockOverlayRenderer.ShapeReader EDGE_READER = new BlockOverlayRenderer.ShapeReader(true);
+ 
+-   public static void onCollectSubmits(LevelRenderContext context) {
++   public static void onCollectSubmits(LevelSubmitContext context) {
+       ModuleManager mm = ModuleManager.getInstance();
+       if (mm != null) {
+          BlockOverlayModule module = mm.getModule(BlockOverlayModule.class);
+--- a/net/cubeonclient/hud/render/LiveView.java
++++ b/net/cubeonclient/hud/render/LiveView.java
+@@ -2,12 +2,12 @@
+ 
+ import com.mojang.blaze3d.pipeline.RenderTarget;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.renderpearl.api.GpuFormat;
+ import com.mojang.renderpearl.api.device.GpuDevice;
+ import com.mojang.renderpearl.api.textures.FilterMode;
+ import com.mojang.renderpearl.api.textures.GpuTexture;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.renderer.texture.AbstractTexture;
++import net.minecraft.client.renderer.texture.ExternalTextureProvider;
++import net.minecraft.client.renderer.texture.TextureResources;
+ import net.minecraft.resources.Identifier;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+@@ -59,9 +59,7 @@
+          }
+ 
+          if (copy == null) {
+-            LiveView.Copy fresh = new LiveView.Copy();
+-            mc.getTextureManager().register(PICTURE, fresh);
+-            copy = fresh;
++            copy = new LiveView.Copy();
+          }
+ 
+          if (!copy.fits(source)) {
+@@ -124,9 +122,9 @@
+                return;
+             }
+ 
+-            RenderSystem.getDevice()
+-               .createCommandEncoder()
+-               .copyTextureToTexture(source, copy.getTexture(), 0, 0, 0, 0, 0, source.getWidth(0), source.getHeight(0));
++            var encoder = RenderSystem.getDevice().createCommandEncoder();
++            encoder.copyTextureToTexture(source, copy.resources.texture(), 0, 0, 0, 0, 0, source.getWidth(0), source.getHeight(0));
++            encoder.submit();
+             filled = true;
+          } catch (RuntimeException failure) {
+             giveUp(failure);
+@@ -151,42 +149,43 @@
+       LOGGER.warn("The settings preview cannot show the game until the game is restarted", failure);
+    }
+ 
+-   private static final class Copy extends AbstractTexture {
+-      private int width;
+-      private int height;
+-      private GpuFormat format;
++   private static final class Copy {
++      private TextureResources resources;
+ 
+       boolean made() {
+-         return this.texture != null;
++         return resources != null;
+       }
+ 
+       boolean fits(GpuTexture source) {
+-         return this.texture != null
+-            && !this.texture.isClosed()
+-            && this.width == source.getWidth(0)
+-            && this.height == source.getHeight(0)
+-            && this.format == source.getFormat();
++         return made()
++            && !resources.texture().isClosed()
++            && resources.texture().getWidth(0) == source.getWidth(0)
++            && resources.texture().getHeight(0) == source.getHeight(0)
++            && resources.texture().getFormat() == source.getFormat();
+       }
+ 
+       void make(GpuTexture source) {
+-         this.drop();
++         drop();
+          GpuDevice device = RenderSystem.getDevice();
+-         int w = source.getWidth(0);
+-         int h = source.getHeight(0);
+-         GpuFormat kind = source.getFormat();
+-         this.texture = device.createTexture(() -> "CubeOnClient settings preview", 15, kind, w, h, 1, 1);
+-         this.textureView = device.createTextureView(this.texture);
+-         this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+-         this.width = w;
+-         this.height = h;
+-         this.format = kind;
++         GpuTexture texture = device.createTexture(() -> "Cubeon settings preview",
++               GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
++               source.getFormat(), source.getWidth(0), source.getHeight(0), 1, 1);
++         try {
++            resources = new TextureResources(texture, device.createTextureView(texture),
++                  RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
++            Minecraft.getInstance().getTextureManager().registerProvider(PICTURE, new ExternalTextureProvider(resources));
++         } catch (RuntimeException failure) {
++            if (made()) drop();
++            else texture.close();
++            throw failure;
++         }
+       }
+ 
+       void drop() {
+-         this.releaseTextures();
+-         this.width = 0;
+-         this.height = 0;
+-         this.format = null;
++         if (!made()) return;
++         Minecraft.getInstance().getTextureManager().release(PICTURE);
++         resources.close();
++         resources = null;
+       }
+    }
+ }
+--- a/net/cubeonclient/hud/render/LiveViewPipeline.java
++++ b/net/cubeonclient/hud/render/LiveViewPipeline.java
+@@ -1,22 +1,21 @@
+ package net.cubeonclient.hud.render;
+ 
+ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import com.mojang.renderpearl.api.pipeline.ShaderType;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline.Builder;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline.Snippet;
++import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
++import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
+ import java.util.Optional;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.resources.Identifier;
+ 
+ public final class LiveViewPipeline {
+-   public static final RenderPipeline OPAQUE = create();
++   public static final net.minecraft.client.gui.GuiPipeline OPAQUE = net.minecraft.client.gui.GuiPipeline.of(LiveViewPipeline::create);
+ 
+    private LiveViewPipeline() {
+    }
+ 
+    private static RenderPipeline create() {
+-      RenderPipeline source = RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND;
++      RenderPipeline source = net.minecraft.client.gui.GuiPipeline.OPAQUE_TEXTURED_BACKGROUND.pipeline();
+       Builder builder = RenderPipeline.builder(new Snippet[0])
+          .withLocation(Identifier.fromNamespaceAndPath("cubeon-client", "pipeline/live_view"))
+          .withFragmentShader(Identifier.fromNamespaceAndPath("cubeon-client", "core/live_view"))
+--- a/net/cubeonclient/hud/render/MenuBlur.java
++++ b/net/cubeonclient/hud/render/MenuBlur.java
+@@ -102,7 +102,7 @@
+                warmed = chain;
+ 
+                for (PostPass pass : ((PostChainAccessor)chain).getPasses()) {
+-                  RenderSystem.getCompiledPipeline(((PostPassAccessor)pass).getPipeline());
++                  RenderSystem.getCompiledPipeline(((PostPassAccessor)pass).getPipeline(), net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY.subpass(0));
+                }
+             } catch (RuntimeException failure) {
+                warmFailed = true;
+--- a/net/cubeonclient/hud/render/WaypointWorldRenderer.java
++++ b/net/cubeonclient/hud/render/WaypointWorldRenderer.java
+@@ -4,7 +4,7 @@
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
++import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+ import net.cubeonclient.hud.core.ModuleManager;
+ import net.cubeonclient.hud.gui.CubeOnUI;
+ import net.cubeonclient.hud.layout.HudAppearance;
+@@ -51,7 +51,7 @@
+    private WaypointWorldRenderer() {
+    }
+ 
+-   public static void onCollectSubmits(LevelRenderContext context) {
++   public static void onCollectSubmits(LevelSubmitContext context) {
+       ModuleManager manager = ModuleManager.getInstance();
+       if (manager != null) {
+          WaypointsModule module = manager.getModule(WaypointsModule.class);
+--- a/net/cubeonclient/hud/servers/Blit.java
++++ b/net/cubeonclient/hud/servers/Blit.java
+@@ -1,12 +1,10 @@
+ package net.cubeonclient.hud.servers;
+ 
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.resources.Identifier;
+ 
+ public final class Blit {
+-   private static final RenderPipeline GUI = RenderPipelines.GUI_TEXTURED;
++   private static final net.minecraft.client.gui.GuiPipeline GUI = net.minecraft.client.gui.GuiPipeline.TEXTURED;
+ 
+    private Blit() {
+    }
+--- a/net/cubeonclient/hud/servers/Rows.java
++++ b/net/cubeonclient/hud/servers/Rows.java
+@@ -37,7 +37,7 @@
+       row.setHeight(height + 4);
+ 
+       try {
+-         row.extractContent(ctx, mouseX, mouseY, hovered, tickDelta);
++         row.extractContent(ctx, hovered);
+       } finally {
+          row.setX(keptX);
+          row.setY(keptY);
+--- a/net/cubeonclient/hud/servers/ScreenHooks.java
++++ b/net/cubeonclient/hud/servers/ScreenHooks.java
+@@ -35,11 +35,11 @@
+    }
+ 
+    public static void beforeDraw(Screen screen, ScreenHooks.Draw handler) {
+-      ScreenEvents.beforeExtract(screen).register(handler::on);
++      ScreenEvents.beforeExtract(screen).register((s, graphics) -> handler.on(s, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+    }
+ 
+    public static void afterDraw(Screen screen, ScreenHooks.Draw handler) {
+-      ScreenEvents.afterExtract(screen).register(handler::on);
++      ScreenEvents.afterExtract(screen).register((s, graphics) -> handler.on(s, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+    }
+ 
+    public static List<AbstractWidget> widgets(Screen screen) {
+--- a/net/cubeonclient/hud/servers/ServerDrag.java
++++ b/net/cubeonclient/hud/servers/ServerDrag.java
+@@ -150,7 +150,7 @@
+             heldY = pointerY - grabY;
+             int pitch = pitch(list);
+             double middle = heldY + (pitch - 4) / 2.0;
+-            slot = Mth.clamp(Mth.floor((middle - Rows.top(list, 0)) / pitch), 0, count - 1);
++            slot = Math.clamp(Mth.floor((middle - Rows.top(list, 0)) / pitch), 0, count - 1);
+             glide(list);
+          }
+       }
+@@ -190,7 +190,7 @@
+                if (settleAt != 0L) {
+                   double t = Math.min(1.0, (System.nanoTime() - settleAt) / 1.2E8);
+                   double eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+-                  int to = Mth.clamp(slot, 0, rows.size() - 1);
++                  int to = Math.clamp(slot, 0, rows.size() - 1);
+                   atX = settleFromX + (list.getRowLeft() - settleFromX) * eased;
+                   atY = settleFromY + (Rows.top(list, to) - settleFromY) * eased;
+                   landed = t >= 1.0;
+@@ -313,7 +313,7 @@
+                double seconds = Math.min(0.1, (now - then) / 1.0E9);
+                double by = above > 0.0 ? -540.0 * seconds * Math.min(above, 26.0) / 26.0 : 540.0 * seconds * Math.min(below, 26.0) / 26.0;
+                if (by != 0.0) {
+-                  Rows.setScroll(list, Mth.clamp(Rows.scroll(list) + by, 0.0, furthest));
++                  Rows.setScroll(list, Math.clamp(Rows.scroll(list) + by, 0.0, furthest));
+                }
+             }
+          }
+--- a/net/cubeonclient/hud/shulker/ShulkerTooltip.java
++++ b/net/cubeonclient/hud/shulker/ShulkerTooltip.java
+@@ -9,7 +9,6 @@
+ import net.minecraft.client.gui.screens.Screen;
+ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+-import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.world.item.DyeColor;
+ import net.minecraft.world.item.ItemStack;
+@@ -17,6 +16,7 @@
+ import org.joml.Vector2ic;
+ 
+ public final class ShulkerTooltip {
++   private static final int[] DYE_COLORS = {0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52, 0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21};
+    private static final int SLOT = 18;
+    private static final int COLUMNS = 9;
+    private static final int ROWS = 3;
+@@ -114,7 +114,7 @@
+          int focused = ShulkerFocus.slot();
+          int tint = 0;
+          if (ShulkerPreviewModule.matchesColour()) {
+-            tint = this.colour != null ? 0xFF000000 | this.colour.getTextureDiffuseColor() : -7180661;
++            tint = this.colour != null ? 0xFF000000 | DYE_COLORS[this.colour.getId()] : -7180661;
+          }
+ 
+          ShulkerTooltip.Palette colours = palette;
+@@ -144,7 +144,7 @@
+ 
+             if (focused >= 0 && focused < 27) {
+                ctx.nextStratum();
+-               ctx.blit(RenderPipelines.GUI_TEXTURED, ShulkerTooltip.SELECTED, itemX(x, focused) - 4, itemY(y, focused) - 4, 0.0F, 0.0F, 24, 23, 24, 23);
++               ctx.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ShulkerTooltip.SELECTED, itemX(x, focused) - 4, itemY(y, focused) - 4, 0.0F, 0.0F, 24, 23, 24, 23);
+             }
+          } finally {
+             ctx.pose().popMatrix();
+@@ -181,7 +181,7 @@
+          }
+ 
+          if (!lines.isEmpty()) {
+-            ctx.tooltip(font, lines, 0, 0, new ShulkerTooltip.Beside(x, y), null, false);
++            ctx.tooltip(font, lines, 0, 0, new ShulkerTooltip.Beside(x, y), null, 0);
+          }
+       }
+ 
+--- a/com/cubeon/client/hud/blur/CameraBlurRenderer.java
++++ b/com/cubeon/client/hud/blur/CameraBlurRenderer.java
+@@ -2,7 +2,7 @@
+ 
+ import com.cubeon.client.hud.CameraBlur;
+ import com.cubeon.client.hud.CubeonHudConfig;
+-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import com.mojang.renderpearl.api.textures.GpuTexture;
+ import com.mojang.blaze3d.systems.RenderSystem;
+ import net.minecraft.client.Minecraft;
+@@ -91,8 +91,8 @@
+             DATA.clear();
+             DATA.putFloat(blur.x() * gain).putFloat(blur.y() * gain).putFloat(0).putFloat(0).flip();
+             encoder.writeToBuffer(uniform.slice(), DATA);
+-            try (var pass = encoder.createRenderPass(() -> "Cubeon camera blur", main.getColorTextureView(), java.util.Optional.empty())) {
+-                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
++            try (var pass = encoder.createRenderPass(() -> "Cubeon camera blur", net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, main.getColorTextureView(), java.util.Optional.empty())) {
++                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
+                 pass.setUniform("InSampler", scratchView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                 pass.setUniform("CameraBlur", uniform);
+                 // RenderPearl takes the counts before the starting indices.
+--- a/com/cubeon/client/hud/screen/EmoteMenuScreen.java
++++ b/com/cubeon/client/hud/screen/EmoteMenuScreen.java
+@@ -1,6 +1,5 @@
+ package com.cubeon.client.hud.screen;
+ import com.cubeon.client.Bridge;
+-import com.cubeon.client.ui.ClientUi;
+ import com.cubeon.client.emotes.EmoteClient;
+ import com.cubeon.client.emotes.EmoteState;
+ import com.cubeon.client.emotes.EmoteWheel;
+@@ -17,12 +16,13 @@
+     private final EmoteWheel wheel = new EmoteWheel(CubeonHudConfig.get().emoteFavorites);
+     public EmoteMenuScreen() { super(Component.translatable("cubeonclient.menu.emotes")); }
+     @Override protected void init() { wheel.layout(this.width, this.height); }
+-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
++    @Override public void extractBackground(GuiGraphicsExtractor graphics) {
+         extractBlurredBackground(graphics);
+         graphics.fill(0,0,this.width,this.height,0x22000000);
+     }
+-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
++    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
++        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
++        super.extractRenderState(graphics);
+         wheel.render(new EmoteWheel.Canvas() {
+             public void fill(int x0, int y0, int x1, int y1, int color) { graphics.fill(x0, y0, x1, y1, color); }
+             public boolean textures() { return true; }
+--- a/net/cubeonclient/hud/mixin/client/ExperimentalVulkanPipelineUseMixin.java
++++ b/net/cubeonclient/hud/mixin/client/ExperimentalVulkanPipelineUseMixin.java
+@@ -21,8 +21,8 @@
+          value = "INVOKE",
+          target = "Lorg/lwjgl/vulkan/VK12;vkCreateGraphicsPipelines(Lorg/lwjgl/vulkan/VkDevice;JLorg/lwjgl/vulkan/VkGraphicsPipelineCreateInfo$Buffer;Lorg/lwjgl/vulkan/VkAllocationCallbacks;Ljava/nio/LongBuffer;)I"
+       ),
+-      require = 2,
+-      allow = 2
++      require = 1,
++      allow = 1
+    )
+    private static int cubeonclient$reusePipelineData(
+       VkDevice vkDevice,

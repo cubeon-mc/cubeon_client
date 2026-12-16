@@ -1,0 +1,2 @@
+# The behaviour records of the SDK surface (crates/cubeon-mod-vocab/behaviours/): the gate test starts cubeon-stage as a child.
+cubeon-mod-api-gen a_removed_behaviour_fails_the_gate_without_a_note test:surface_diff daily child-process

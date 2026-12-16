@@ -1,0 +1,22 @@
+[package]
+name = "cubeon-mod-api-gen-tests"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Generated mod API dispatch contract tests"
+
+[dependencies]
+cubeon-core = { path = "../../cubeon-core" }
+cubeon-mod-api-macros = { path = "../../cubeon-mod-api-macros" }
+cubeon-client-core = { path = "../../cubeon-client-core" }
+cubeon-mod-runtime = { path = "../../cubeon-mod-runtime" }
+log = "0.4"
+serde_json = "1"
+
+[build-dependencies]
+cubeon-mod-api-gen = { path = ".." }
+
+[lints]
+workspace = true

@@ -1,0 +1,38 @@
+[package]
+name = "cubeon-mod-api"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The mod API: hooks, hosts, handles and parts, for native and WebAssembly mods"
+
+[lib]
+name = "mod_api"
+
+[dependencies]
+cubeon-mod-vocab = { path = "../cubeon-mod-vocab" }
+cubeon-mod-runtime = { path = "../cubeon-mod-runtime" }
+cubeon-core = { path = "../cubeon-core" }
+cubeon-mod-api-macros = { path = "../cubeon-mod-api-macros" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1.0.151", features = ["raw_value"] }
+log = "0.4"
+bytemuck = { version = "1.24", features = ["derive"] }
+glam = "0.30"
+
+[build-dependencies]
+cubeon-mod-api-gen = { path = "../cubeon-mod-api-gen" }
+
+[dev-dependencies]
+cubeon-mod-vocab = { path = "../cubeon-mod-vocab", features = ["testing"] }
+
+[features]
+# Scoped mod installation for other crates' tests (`mod_api::testing`).
+testing = ["cubeon-mod-vocab/testing"]
+# The mod side of the wasm boundary on a native build, for the boundary's tests.
+wasm-guest = []
+# Test-only mixed hook, absent from normal API and wire layouts.
+mixed-output-fixture = ["cubeon-mod-api-gen/mixed-output-fixture", "cubeon-mod-vocab/mixed-output-fixture"]
+
+[lints]
+workspace = true

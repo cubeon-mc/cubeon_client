@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.cubeon.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CosmeticLayersAccessor",
+    "CosmeticSkinVisibilityMixin",
+    "CosmeticElytraMixin",
+    "EmoteModelMixin",
+    "LiveSkinMixin",
+    "EnemyHealthGameRendererAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

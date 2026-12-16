@@ -1,0 +1,43 @@
+# Build output and local tool caches
+/build/
+/dist/
+/target/
+*.log
+*.class
+*.zip
+__pycache__/
+*.pyc
+
+# Gradle project state
+.mod.gradle/
+.gradle/
+mod/.gradle/
+mod/build/
+mod/run/
+cubeon-client-v2/.gradle/
+cubeon-client-v2/build/
+cubeon-client-v2/run/
+cubeon-client-v2/build.log
+
+# Rust engine local state and prepared game inputs
+native/cubeon-rust/target/
+native/cubeon-rust/.local/
+/build/rust-inputs/
+/build/rust-engine/
+/build/forge-1.8.9/
+
+# Secrets / local environment
+.env
+.env.*
+!.env.example
+*.token
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

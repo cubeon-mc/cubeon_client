@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.cubeonclient.client.account.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["RealmsClientAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

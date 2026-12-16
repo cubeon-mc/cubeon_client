@@ -1,0 +1,192 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+def legacyTarget = project.minecraft_version.toString() in ['1.21.11', '1.20.1']
+apply plugin: legacyTarget ? 'fabric-loom' : 'net.fabricmc.fabric-loom'
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = 'cubeon-client'
+}
+
+def targetVersion = project.minecraft_version.toString()
+def portPatch = file("ports/${targetVersion}.patch")
+def ported = portPatch.isFile()
+def matrix = new JsonSlurper().parse(file('../mod/brackets.json'))
+def bracket = matrix.brackets.find { it.key == targetVersion }
+if (bracket == null || targetVersion != '26.3' && !ported && !legacyTarget) {
+    throw new GradleException("The full Cubeon client has no source port for Minecraft ${targetVersion}")
+}
+
+repositories {
+    maven { url 'https://libraries.minecraft.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${bracket.compile_against}"
+    if (legacyTarget) {
+        mappings loom.layered { officialMojangMappings { nameSyntheticMembers = false } }
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${bracket.fabric_api}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${ported ? bracket.fabric_api : project.fabric_api_version}"
+    }
+}
+
+def skins26_4 = ['CubeonTexture', 'CosmeticSkinTexture', 'LiveCapeTexture', 'LiveSkinTexture', 'RemoteSkinTexture']
+        .collect { "com/cubeon/client/skins/${it}.java" }
+def clientRoots = ['src/main/java', 'compat/common', 'compat/mojang-common',
+                   targetVersion == '26.4' ? 'compat/mojang-26.4' : 'compat/mojang',
+                   '../mod/src/main/java-overlay-tab-logo-mojang']
+def sharedSources = [
+    fileTree('../mod/src/main/java') {
+        include 'com/cubeon/client/BadgeNames.java',
+                'com/cubeon/client/emotes/*.java',
+                'com/cubeon/client/hud/Freelook.java',
+                'com/cubeon/client/hud/CameraBlur.java',
+                'com/cubeon/client/ui/MenuLayout.java',
+                'com/cubeon/client/ui/SkinMenu.java'
+    },
+    fileTree('../mod/src/main/java-overlay-camera-blur-26.3') {
+        include 'com/cubeon/client/hud/blur/CameraBlurRenderer.java'
+    },
+    fileTree('../mod/src/main/java-overlay-api-mojang') {
+        include 'com/cubeon/client/emotes/EmoteClient.java'
+    },
+    fileTree('../mod/src/main/java-overlay-cubeon-emote-mojang') {
+        include 'com/cubeon/client/mixin/EmoteModelMixin.java'
+    },
+    fileTree('../mod/src/main/java-overlay-hud-26.3') {
+        include 'com/cubeon/client/hud/screen/EmoteMenuScreen.java'
+    },
+]
+
+if (ported || legacyTarget) {
+    def clientSources = clientRoots.collect { root ->
+        fileTree(root) {
+            include '**/*.java'
+            if (root == 'src/main/java' && targetVersion == '26.4') exclude skins26_4
+        }
+    }
+    if (targetVersion == '26.4') {
+        sharedSources.add(fileTree('../mod/src/main/java-overrides-26.4') { include skins26_4 })
+    }
+    // Apply changes to the game's API in generated sources. The client screens,
+    // modules and assets continue to come from the 26.3 project.
+    def portSources = tasks.register('preparePortSources', Sync) {
+        from(clientSources, sharedSources)
+        into(layout.buildDirectory.dir("generated/ports/${targetVersion}"))
+        if (ported) inputs.file(portPatch)
+        if (legacyTarget) inputs.files(fileTree('ports') { include '**/*.py', '**/*.json', '**/*.java' })
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        doLast {
+            if (ported) providers.exec {
+                workingDir(destinationDir)
+                commandLine 'git', 'apply', '--no-index', '--whitespace=nowarn', portPatch.absolutePath
+            }.result.get().assertNormalExitValue()
+            if (legacyTarget) {
+              def portExec = providers.exec {
+                commandLine 'python3', file('ports/legacy-api.py').absolutePath,
+                        destinationDir.absolutePath, targetVersion
+                ignoreExitValue = true
+              }
+              def portResult = portExec.result.get()
+              if (portResult.exitValue != 0) {
+                logger.error(portExec.standardError.asText.get())
+                portResult.assertNormalExitValue()
+              }
+            }
+        }
+    }
+    sourceSets.main.java.setSrcDirs([portSources])
+} else {
+    sourceSets.main.java.setSrcDirs(clientRoots)
+    tasks.named('compileJava', JavaCompile) { source(sharedSources) }
+}
+
+sourceSets.main.resources.srcDir('compat/resources')
+if (targetVersion == '1.20.1') sourceSets.main.resources.srcDir('ports/resources-1.20.1')
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_range', bracket.depends
+    inputs.property 'target_version', targetVersion
+    if (legacyTarget) inputs.file('ports/legacy-renderer.json')
+    from('LICENSE')
+    from('../mod/src/main/resources') {
+        include 'assets/cubeon-client/font/cubeon_client.json'
+    }
+    from('../mod/src/main/resources-overlay-camera-blur-26.3') {
+        include 'assets/cubeon-client/shaders/core/camera_blur.vsh',
+                'assets/cubeon-client/shaders/core/camera_blur.fsh'
+    }
+    from('../mod/src/main/resources/assets/cubeon-client/textures/font/cubeon_client.png') {
+        into 'assets/cubeon-client/textures/font'
+        rename { 'cubeon_client.png' }
+    }
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version, 'minecraft_range': bracket.depends
+        if (legacyTarget) filter { line -> line.replace('"java": ">=25"', targetVersion == '1.20.1' ? '"java": ">=17"' : '"java": ">=21"') }
+    }
+    filesMatching('cubeon-client-v2.ui.mixins.json') {
+        expand menu_java: 'JAVA_25', menu_accessors: ''
+    }
+    if (targetVersion == '26.4') {
+        filesMatching('assets/cubeon-client/post_effect/*.json') {
+            filter { line -> line.replace('minecraft:core/screenquad', 'minecraft:core/screentriangle') }
+        }
+    }
+    if (legacyTarget) {
+        if (targetVersion == '1.21.11') {
+            filesMatching('assets/cubeon-client/shaders/**/*.fsh') {
+                filter { line -> line.replace('#include <minecraft:globals.glsl>', '#moj_import <minecraft:globals.glsl>') }
+            }
+            filesMatching('assets/cubeon-client/shaders/post/menu_blur.fsh') {
+                // The native screenquad vertex shader links texCoord by name.
+                filter { line -> line.replace('layout(location = 0) in vec2 texCoord;', 'in vec2 texCoord;') }
+            }
+            filesMatching('assets/cubeon-client/shaders/core/live_view.fsh') {
+                filter { line -> line.replace('    mat4 TextureMat;', '').replace('    vec3 ModelOffset;', '    vec3 ModelOffset;\n    mat4 TextureMat;') }
+            }
+            filesMatching('assets/cubeon-client/shaders/**/*.vsh') {
+                filter { line -> line.replace('gl_VertexIndex', 'gl_VertexID') }
+            }
+        }
+        doLast {
+            def renderer = new JsonSlurper().parse(file('ports/legacy-renderer.json'))
+            fileTree(destinationDir).matching { include '*mixins.json' }.each { output ->
+                def config = new JsonSlurper().parse(output)
+                config.compatibilityLevel = targetVersion == '1.20.1' ? 'JAVA_17' : 'JAVA_21'
+                if (targetVersion == '1.20.1' && output.name == 'cubeon-client.client.mixins.json') config.client.addAll(['ClassicFireMixin', 'ClassicListBoundsMixin', 'ClassicTooltipDrawMixin', 'ClassicChatMouseMixin', 'ClassicMinecartTimerMixin'])
+                ['client', 'mixins'].each { key ->
+                    if (config[key] instanceof List) config[key] = config[key].findAll { name ->
+                        !(renderer.mixins + (targetVersion == '1.20.1' ? renderer.classic_mixins : [])).any { pattern -> name ==~ pattern.replace('*', '.*') }
+                    }
+                }
+                output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config))
+            }
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = targetVersion == '1.20.1' ? 17 : legacyTarget ? 21 : 25
+    options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+
