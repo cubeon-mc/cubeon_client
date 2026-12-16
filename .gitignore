@@ -5,6 +5,7 @@
 *.log
 *.class
 *.zip
+!native/cubeon-rust/tools/ci/vendor/pyyaml-6.0.3.zip
 __pycache__/
 *.pyc
 
