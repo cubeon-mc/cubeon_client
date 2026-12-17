@@ -10,7 +10,7 @@ use crate::graphics::{FILE, Graphics, GraphicsApi};
 use std::time::{Duration, Instant};
 
 /// Written beside [`FILE`] when the window's graphics device is lost.
-pub const MARKER: &str = "cubeon-device-lost";
+pub const MARKER: &str = "cubeon-mcice-lost";
 /// Written beside [`FILE`] when [`super::device::arm_search_watchdog`] times out (#19573).
 pub const WATCHDOG_MARKER: &str = "cubeon-gpu-watchdog-hung";
 

@@ -18,7 +18,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from rust_meta import BUILD, VERSION, RELEASE_BASE
-REPO = "cubeon-dev/cubeon_client"
+REPO = "cubeon-mc/cubeon_client"
 PLATFORMS = {"linux-x86_64", "windows-x86_64"}
 
 

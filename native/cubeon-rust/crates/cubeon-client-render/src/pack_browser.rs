@@ -13,7 +13,7 @@ use std::{
 
 /// Modrinth asks every client to name itself.
 const AGENT: &str = concat!(
-    "cubeon-dev/cubeon_client/",
+    "cubeon-mc/cubeon_client/",
     env!("CARGO_PKG_VERSION"),
     " (in-game resource pack browser)"
 );

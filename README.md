@@ -4,11 +4,11 @@ The Minecraft-side code for Cubeon: the maintained Fabric client mod, the full
 26.x client source tree, and the Rust engine sources.
 
 Cubeon is split into focused repositories under the
-[cubeon-dev](https://github.com/cubeon-dev) organization:
-[launcher](https://github.com/cubeon-dev/cubeon_launcher),
-[client](https://github.com/cubeon-dev/cubeon_client) (this repository),
-[website and backend](https://github.com/cubeon-dev/cubeon_web), and
-[Bench](https://github.com/cubeon-dev/cubeon_bench).
+[cubeon-mc](https://github.com/cubeon-mc) organization:
+[launcher](https://github.com/cubeon-mc/cubeon_launcher),
+[client](https://github.com/cubeon-mc/cubeon_client) (this repository),
+[website and backend](https://github.com/cubeon-mc/cubeon_web), and
+[Bench](https://github.com/cubeon-mc/cubeon_bench).
 
 ## Repository layout
 

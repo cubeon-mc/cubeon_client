@@ -18,7 +18,7 @@ if not "%status%"=="0" (
 
 rem Keep the checkout pushed until the game exits: for a UNC checkout, pushd maps a
 rem temporary drive that %checkout% points at, and popd would remove it.
-set "scratch=%TEMP%\cubeon-dev-%RANDOM%-%RANDOM%"
+set "scratch=%TEMP%\cubeon-mc-%RANDOM%-%RANDOM%"
 mkdir "%scratch%\game" "%scratch%\runtime" || (
     popd
     exit /b 1

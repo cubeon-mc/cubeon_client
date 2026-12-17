@@ -39,11 +39,11 @@ pub const MINECRAFT_ISSUES: &str = "https://bugs.mojang.com";
 pub const CUBEON_GITHUB_REPO: &str = "cubeon-rust/cubeon";
 
 /// Cubeon's license and issue tracker, offered by the official build's Mods screen.
-pub const LICENSE: &str = "https://github.com/cubeon-dev/cubeon_client/blob/main/LICENSE";
-pub const ISSUES: &str = "https://github.com/cubeon-dev/cubeon_client/issues";
+pub const LICENSE: &str = "https://github.com/cubeon-mc/cubeon_client/blob/main/LICENSE";
+pub const ISSUES: &str = "https://github.com/cubeon-mc/cubeon_client/issues";
 /// The launcher's README, linked from its settings.
 pub const LAUNCHER_README: &str =
-    "https://github.com/cubeon-dev/cubeon_launcher/blob/main/README.md";
+    "https://github.com/cubeon-mc/cubeon_launcher/blob/main/README.md";
 
 /// Modpack file hosts, including GitHub's release redirects and the loader's Maven repository.
 /// The launcher and porting CLI pass this policy to the platform's checked downloader.
@@ -106,4 +106,4 @@ pub const CUBEON_MIXINS_SOURCE: &str =
 /// Where the fork publishes each game build's mod SDK (`sdk-<build id>`) and the game releases
 /// whose `sdk.json` names their build; a release's tag and file follow. `CUBEON_SDK_BASE`
 /// overrides it.
-pub const SDK_RELEASES: &str = "https://github.com/cubeon-dev/cubeon_launcher/releases/download";
+pub const SDK_RELEASES: &str = "https://github.com/cubeon-mc/cubeon_launcher/releases/download";
