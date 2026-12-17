@@ -4,19 +4,16 @@
 
 `mod/brackets.json` owns both the client build routing and version badges.
 `client_v2.supported_versions` gives 26.4 and 26.3 green checks; other available
-client brackets have yellow beta checks. The full 1.21.11 port is temporarily
-held back after a reported launch hang and a `PlayerTabPingMixin` conflict with
-BetterPingDisplay. The launcher uses the bundled 2.0.6 compatibility JAR for
-that version until a corrected full port is runtime verified. Its remote release
-and cached receipts must match the matrix's `full_client` setting, so an older
-cached full artifact cannot bypass the fallback. `remote_versions` enables
-Fabric downloads for the other eligible brackets. The 1.20.1 full port is
-deferred; only its existing compatibility JAR is published. Quilt and Forge
-JARs are stored in Neon, while automatic launcher fetching currently applies to Fabric.
+client brackets have yellow beta checks. The 1.21.11 full port is now enabled
+through Neon as version 2.0.14. Its remote release and cached receipts must match
+the matrix's `full_client` setting, so an older cached compatibility artifact
+cannot bypass the full client. `remote_versions` enables Fabric downloads for
+the eligible brackets. The 1.20.1 full port is deferred; only its existing
+compatibility JAR is published. Quilt and Forge JARs are stored in Neon, while
+automatic launcher fetching currently applies to Fabric.
 
 The full 26.3 reference is version 2.0.6. The 26.4 full port targets version
-2.0.12. The 1.21.11 full 2.0.13 artifact remains staged for investigation but
-is not selected or remotely fetched. Owners build with:
+2.0.12. The 1.21.11 full port targets version 2.0.14. Owners build with:
 
 ```bash
 python tools/build_mod_jars.py --client-v2 --offline 26.3 26.4
@@ -100,6 +97,10 @@ in the layout code. Left drag moves widgets and right drag selects a group.
 Opening module settings stops any remaining wheel movement at the clicked
 position so Back returns to that card. The private native world test exercises
 both the settings round trip and a widget drag.
+
+The 1.21.11 2.0.14 build includes the cosmetics torso attachment fix. The
+Fabric client build and renderer checks pass; visual alignment still needs an
+in-game check with the reported cosmetics equipped.
 
 ## Verification
 
