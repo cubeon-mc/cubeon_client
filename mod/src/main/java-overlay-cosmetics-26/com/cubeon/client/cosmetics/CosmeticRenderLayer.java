@@ -63,13 +63,11 @@ public final class CosmeticRenderLayer
             try {
                 if ("face".equals(slot) || "head".equals(slot)) {
                     getParentModel().head.translateAndRotate(pose);
-                } else if ("hand".equals(slot) || "aura".equals(slot) && !catalog.auraUsesTorso(view.items().get(slot))) {
+                } else if ("hand".equals(slot)) {
                     getParentModel().rightArm.translateAndRotate(pose);
                     pose.translate(5 / 16.0f, -2 / 16.0f, 0);
                 } else {
                     getParentModel().body.translateAndRotate(pose);
-                    // Catalogue geometry uses standing player coordinates; cancel the body pivot.
-                    pose.translate(0, -12 / 16.0f, 0);
                 }
                 drawItem(catalog, slot, pose, collector, light, view, null);
             } finally {

@@ -196,8 +196,10 @@ public final class CosmeticCatalog {
             return item != null && item.orbitalBurst ? item : null;
         }
 
+        /** Every aura is authored in body space, including downloaded store items. */
         public boolean auraUsesTorso(String id) {
-            return "aura_butterfly".equals(id) || orbitalAura(id) != null;
+            Item item = get(id);
+            return item != null && "aura".equals(item.slot);
         }
 
         public List<Item> items() {

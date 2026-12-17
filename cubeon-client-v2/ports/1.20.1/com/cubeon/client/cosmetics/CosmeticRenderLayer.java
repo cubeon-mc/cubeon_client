@@ -72,7 +72,7 @@ public final class CosmeticRenderLayer extends RenderLayer<Player, PlayerModel<P
                   try {
                      if ("face".equals(slot) || "head".equals(slot)) {
                         ((PlayerModel)this.getParentModel()).head.translateAndRotate(matrices);
-                     } else if (!"hand".equals(slot) && (!"aura".equals(slot) || catalog.auraUsesTorso(view.items().get(slot)))) {
+                     } else if (!"hand".equals(slot)) {
                         ((PlayerModel)this.getParentModel()).body.translateAndRotate(matrices);
                      } else {
                         ((PlayerModel)this.getParentModel()).rightArm.translateAndRotate(matrices);

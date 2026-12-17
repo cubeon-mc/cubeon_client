@@ -72,14 +72,12 @@ public final class CosmeticFeatureRenderer
             try {
                 if ("face".equals(slot) || "head".equals(slot)) {
                     getContextModel().head.applyTransform(matrices);
-                } else if ("hand".equals(slot) || "aura".equals(slot) && !catalog.auraUsesTorso(view.items().get(slot))) {
+                } else if ("hand".equals(slot)) {
                     getContextModel().rightArm.applyTransform(matrices);
                     // Art is in standing body space; the native arm pivot is (-5, 2, 0).
                     matrices.translate(5 / 16.0f, -2 / 16.0f, 0);
                 } else {
                     getContextModel().body.applyTransform(matrices);
-                    // Catalogue geometry uses standing player coordinates; cancel the body pivot.
-                    matrices.translate(0, -12 / 16.0f, 0);
                 }
                 drawItem(catalog, slot, matrices, vertexConsumers, light, view, null);
             } finally {
