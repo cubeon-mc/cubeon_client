@@ -208,7 +208,11 @@ for source in root.rglob('*.java'):
             text = text.replace('ctx.tooltip(font, lines, 0, 0, new ShulkerTooltip.Beside(x, y), null, false)',
                                 'ctx.renderTooltip(font, lines, 0, 0, new ShulkerTooltip.Beside(x, y), null)')
         if source.name == 'CosmeticRenderLayer.java':
-            text = text.replace('RenderTypes.entityCutout(texture, false)', 'RenderTypes.entityCutout(texture)')
+            # In 26.x, entityCutout(texture, false) is the no-cull cosmetic layer.
+            # 1.21.11 split culling into a separate factory, so preserve that
+            # behavior when adapting the full renderer to the older API.
+            text = text.replace('RenderTypes.entityCutout(texture, false)',
+                                'RenderTypes.entityCutoutNoCull(texture)')
         if source.name == 'ChatHit.java':
             text = text.replace('import net.minecraft.client.gui.components.ChatComponent.DisplayMode;', '')
             text = re.sub(r'boolean restricted = .*?;', '', text)
