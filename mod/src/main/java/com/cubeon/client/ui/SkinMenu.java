@@ -296,14 +296,8 @@ public final class SkinMenu implements AutoCloseable {
         textButton(c,id,label,scale);
     }
     private static void frame(ClientUi.Canvas c,HudMenu.Rect r,int fill,int border) {
-        if (ClientUi.V2_MENUS) {
-            MenuUi.panel(c, r.x(), r.y(), r.w(), r.h(), 5, fill, border, 1);
-            return;
-        }
-        c.fill(r.x(),r.y(),r.x()+r.w(),r.y()+r.h(),0xB0101012);
-        c.fill(r.x()+1,r.y()+1,r.x()+r.w()-1,r.y()+r.h()-1,border);
-        c.fill(r.x()+2,r.y()+2,r.x()+r.w()-2,r.y()+r.h()-2,fill);
-        c.fill(r.x()+2,r.y()+r.h()-3,r.x()+r.w()-2,r.y()+r.h()-2,0x70303033);
+        // Keep compact action controls consistent across legacy and full-client builds.
+        MenuUi.panel(c, r.x(), r.y(), r.w(), r.h(), 5, fill, border, 1);
     }
     private void textButton(ClientUi.Canvas c,int id,String label,float scale) {
         var r=controls[id]; if(r==null) return;
@@ -313,7 +307,8 @@ public final class SkinMenu implements AutoCloseable {
     private void iconButton(ClientUi.Canvas c,int id,boolean on) {
         var r=controls[id]; if(r==null) return;
         frame(c,r,selection==id?0xD0606065:GREY,on?0xFFBABABE:selection==id?WHITE:RIM);
-        int x=r.x()+r.w()/2-5,y=r.y()+r.h()/2-5,color=on||selection==id?WHITE:0xFFC5C5C9;
+        // Glyphs use a centered 12px box; a few symbols reach the full box edges.
+        int x=r.x()+r.w()/2-6,y=r.y()+r.h()/2-6,color=on||selection==id?WHITE:0xFFE0E0E4;
         switch(id) {
             case BACK -> { c.fill(x,y+4,x+10,y+6,color); c.fill(x,y+2,x+2,y+8,color); c.fill(x+2,y,x+4,y+2,color); c.fill(x+2,y+8,x+4,y+10,color); }
             case LOOKUP,CAPE_IMPORT -> {

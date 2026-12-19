@@ -46,7 +46,23 @@ def adapt(root):
         if source.parent.name != 'layout':
             text = re.sub(r'((?:event\.button\(\)|\bbutton)\s*[!=]=\s*)([13])\b',
                           lambda m: m[1] + {'1': '0', '3': '1'}[m[2]], text)
+        if source.name == 'ModuleManager.java':
+            # Saved SDL defaults override the translated constructor binding.
+            # 17 is N in SDL but is outside GLFW's legal keyboard range.
+            text = text.replace('module.setKeyBinding(moduleObj.get("keyBinding").getAsInt());',
+                                'int savedKey = moduleObj.get("keyBinding").getAsInt();\n'
+                                '            module.setKeyBinding(module instanceof WaypointsModule && savedKey == 17'
+                                ' ? com.mojang.blaze3d.platform.InputConstants.KEY_N : savedKey);')
+        if source.name == 'WaypointsScreen.java':
+            text = text.replace('own <= 0 || own >= 512',
+                                '!net.cubeonclient.hud.core.GameplayInput.isKeyboardCode(own)')
         if source.name == 'GameplayInput.java':
+            # glfwGetKey reports an error for every out-of-range poll. Never
+            # send SDL-only codes or malformed saved keys to the render thread.
+            text = text.replace('code > 0 && code < 512',
+                                'code >= org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE && code <= org.lwjgl.glfw.GLFW.GLFW_KEY_LAST')
+            text = text.replace('key > 0 && key < 512', 'isKeyboardCode(key)')
+            text = text.replace('key >= 512 ? false : GATE.keyDown', '!isKeyboardCode(key) ? false : GATE.keyDown')
             text = text.replace('button > 0', 'button >= 0')
             text = text.replace('KEY_EVENT_DOWN[60]', 'KEY_EVENT_DOWN[292]')
         if source.name == 'KeybindManager.java':

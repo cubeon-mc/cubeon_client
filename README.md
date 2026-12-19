@@ -7,8 +7,8 @@ Cubeon is split into focused repositories under the
 [cubeon-mc](https://github.com/cubeon-mc) organization:
 [launcher](https://github.com/cubeon-mc/cubeon_launcher),
 [client](https://github.com/cubeon-mc/cubeon_client) (this repository),
-[website and backend](https://github.com/cubeon-mc/cubeon_web), and
-[Bench](https://github.com/cubeon-mc/cubeon_bench).
+[website and backend, including Cubeon Bench](https://github.com/cubeon-mc/cubeon_web),
+with the Bench source at [`cubeon-bench/`](https://github.com/cubeon-mc/cubeon_web/tree/main/cubeon-bench).
 
 ## Repository layout
 
