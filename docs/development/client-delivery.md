@@ -5,15 +5,15 @@
 `mod/brackets.json` owns both the client build routing and version badges.
 `client_v2.supported_versions` gives 26.4 and 26.3 green checks; other available
 client brackets have yellow beta checks. The 1.21.11 full port is now enabled
-through Neon as version 2.0.14. Its remote release and cached receipts must match
+through Neon as version 2.0.20. Its remote release and cached receipts must match
 the matrix's `full_client` setting, so an older cached compatibility artifact
 cannot bypass the full client. `remote_versions` enables Fabric downloads for
 the eligible brackets. The 1.20.1 full port is deferred; only its existing
 compatibility JAR is published. Quilt and Forge JARs are stored in Neon, while
 automatic launcher fetching currently applies to Fabric.
 
-The full 26.3 reference is version 2.0.6. The 26.4 full port targets version
-2.0.12. The 1.21.11 full port targets version 2.0.19. Owners build with:
+The full 26.3 client and its 1.21.11 port target version 2.0.20. The
+26.4 full port targets version 2.0.13. Owners build with:
 
 ```bash
 python tools/build_mod_jars.py --client-v2 --offline 26.3 26.4
@@ -102,7 +102,7 @@ The 1.21.11 2.0.14 build includes the cosmetics torso attachment fix. The
 Fabric client build and renderer checks pass; visual alignment still needs an
 in-game check with the reported cosmetics equipped.
 
-The 1.21.11 2.0.19 build preserves the 26.x renderer's no-cull cutout
+The 1.21.11 2.0.20 build preserves the 26.x renderer's no-cull cutout
 behavior for opaque cosmetic meshes. The 1.21.11 API uses a separate
 `entityCutoutNoCull` factory, so its port conversion must preserve that choice.
 
