@@ -171,9 +171,22 @@ public final class CosmeticCatalog {
             return headGather ? 1 : 3;
         }
 
-        /** Resolve once before queued rendering so a setting change cannot mix meshes. */
+        /**
+         * Resolve once before queued rendering so a setting change cannot mix meshes.
+         *
+         * <p>The authored giant wings contain 1,392 feather cuboids. Keeping that
+         * mesh animated costs far more than the rest of the player render and can
+         * turn a high-FPS scene into a frame-time cliff. The flat silhouette is
+         * already authored for these items, so use it whenever the dynamic mesh is
+         * above the safe per-player budget. Smaller feathered cosmetics still
+         * honor the depth toggle.
+         */
+        private static final int MAX_DYNAMIC_WING_BOXES = 512;
+
         public Item forWingDepth(boolean enabled) {
-            return !enabled && separateFeathers && flatVariant != null ? flatVariant : this;
+            boolean oversized = separateFeathers && boxes.size() > MAX_DYNAMIC_WING_BOXES;
+            return (!enabled || oversized) && separateFeathers && flatVariant != null
+                    ? flatVariant : this;
         }
     }
 

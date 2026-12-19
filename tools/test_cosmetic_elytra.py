@@ -26,6 +26,8 @@ public class ElytraTest {
         var wings = catalog.get("back_void_wings");
         var small = catalog.get("back_void_wings_small");
         var flat = wings.forWingDepth(false);
+        var depthSafe = wings.forWingDepth(true);
+        check(depthSafe == flat, "Oversized giant wings must use the safe flat mesh even with depth enabled");
         var pack = catalog.get("back_gear_pack");
         Object player = new Object(), peer = new Object();
         check(!CosmeticElytra.consume(player), "No prior draw keeps vanilla");

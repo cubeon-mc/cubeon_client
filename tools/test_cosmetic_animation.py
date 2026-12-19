@@ -647,7 +647,11 @@ public class AnimationTest {
         verifyFeathers(catalog);
         verifySmallIgnoresN(catalog);
         for (var item : catalog.items()) {
-            check(item.forWingDepth(true) == item, "3D ON preserves the selected item");
+            var depth = item.forWingDepth(true);
+            check(!item.separateFeathers || item.boxes.size() <= 512 || depth != item,
+                    "Oversized feather meshes must use the safe depth-on fallback");
+            check(!item.separateFeathers || item.boxes.size() > 512 || depth == item,
+                    "Compact cosmetics preserve the selected item with 3D ON");
             var flat = item.forWingDepth(false);
             if (!item.separateFeathers) {
                 check(flat == item, "Small wings and other cosmetics ignore the depth setting");

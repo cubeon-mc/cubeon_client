@@ -228,8 +228,8 @@ public class RendererTest {
     static final java.util.concurrent.atomic.AtomicInteger responseStatus = new java.util.concurrent.atomic.AtomicInteger(200);
     static final java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
     static final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
-    static final List<String> BOTH = List.of("textures/cosmetics/back_void_wings.png",
-                                            "textures/cosmetics/shoulder_star_owl.png");
+    static final List<String> SAFE_BOTH = List.of("textures/cosmetics/back_void_wings_flat.png",
+                                                 "textures/cosmetics/shoulder_star_owl.png");
     static Object renderer;
     static Method render;
     static void checkMathGlyphs(String itemId) throws Exception {
@@ -457,20 +457,20 @@ public class RendererTest {
         type.getMethod("enableElytraReplacement").invoke(renderer);
         render = Arrays.stream(type.getDeclaredMethods()).filter(m -> m.getName().equals("render")
                  && !m.isBridge()).findFirst().orElseThrow();
-        check(42, null, BOTH);                       // F5 hides our own name tag.
-        check(42, "[Team] Player", BOTH);            // Team/decorated text is irrelevant.
+        check(42, null, SAFE_BOTH);                       // F5 hides our own name tag.
+        check(42, "[Team] Player", SAFE_BOTH);            // Team/decorated text is irrelevant.
         check(99, "Player", List.of());              // Equal labels must not dress another player.
         check(99, null, List.of());
         if(requests.get()!=0)throw new AssertionError("Disabled peer setting must cause no requests");
         com.cubeon.client.hud.CubeonHudConfig.get().showOtherCosmetics=true;
         check(99, null, List.of());                 // Loading returns immediately, never blocks rendering.
         if(!started.await(2,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("Peer lookup never started");
-        check(42, null, BOTH);                      // Local selection remains instant while network blocks.
+        check(42, null, SAFE_BOTH);                      // Local selection remains instant while network blocks.
         release.countDown();
         long deadline=System.nanoTime()+2_000_000_000L;
         while(RemoteCosmetics.get("Remote").back()==null&&System.nanoTime()<deadline)Thread.sleep(5);
-        check(99, "[Team] Decoration", BOTH);       // Authenticated peer selection uses native player name.
-        check(99, null, BOTH);
+        check(99, "[Team] Decoration", SAFE_BOTH);       // Authenticated peer selection uses native player name.
+        check(99, null, SAFE_BOTH);
         if(requests.get()!=1)throw new AssertionError("Every frame must reuse one cached response");
         var peer=MinecraftClient.instance.world.peer;
         peer.invisible=true; check(99,null,List.of()); peer.invisible=false;
@@ -478,26 +478,26 @@ public class RendererTest {
         peer.distance=4097; check(99,null,List.of()); peer.distance=0;
         com.cubeon.client.hud.CubeonHudConfig.get().showOtherCosmetics=false;
         check(99,null,List.of());                   // Turning OFF immediately hides previously loaded peers.
-        check(42,null,BOTH);
+        check(42,null,SAFE_BOTH);
         // Real model-space pose changes: standing body origin is zero, crouch moves
         // it down/back, swimming rotates it around X. Both items must follow.
         var body = net.minecraft.client.render.entity.model.PlayerEntityModel.Body.class;
         body.getField("y").setFloat(null, 3.2F);
         body.getField("z").setFloat(null, 4.0F);
         body.getField("pitch").setFloat(null, 0.5F);
-        check(42, null, BOTH);
+        check(42, null, SAFE_BOTH);
         body.getField("y").setFloat(null, 0);
         body.getField("z").setFloat(null, 0);
         body.getField("pitch").setFloat(null, (float)-Math.PI / 2);
-        check(42, null, BOTH);
+        check(42, null, SAFE_BOTH);
         // Off keeps the complete rest mesh visible, including body transforms.
         com.cubeon.client.hud.CubeonHudConfig.get().cosmeticAnimations = false;
-        check(42, null, BOTH);
+        check(42, null, SAFE_BOTH);
         com.cubeon.client.hud.CubeonHudConfig.get().cosmeticAnimations = true;
-        check(42, null, BOTH);
+        check(42, null, SAFE_BOTH);
         // Switching depth selects the four-quad mesh and matching texture instantly.
         com.cubeon.client.hud.CubeonHudConfig.get().wingDepth = false;
-        var flatTextures = List.of("textures/cosmetics/back_void_wings_flat.png", BOTH.get(1));
+        var flatTextures = List.of("textures/cosmetics/back_void_wings_flat.png", SAFE_BOTH.get(1));
         check(42, null, flatTextures);
         int flatCount = Draws.vertices;
         int expectedFlat = 16 + CosmeticGeometry.quads(CosmeticCatalog.get().get("shoulder_star_owl"), -7).size() * 4;
@@ -506,8 +506,8 @@ public class RendererTest {
         check(42, null, flatTextures);
         com.cubeon.client.hud.CubeonHudConfig.get().cosmeticAnimations = true;
         com.cubeon.client.hud.CubeonHudConfig.get().wingDepth = true;
-        check(42, null, BOTH);
-        if (Draws.vertices <= flatCount * 10) throw new AssertionError("Depth OFF must reduce geometry work");
+        check(42, null, SAFE_BOTH);
+        if (Draws.vertices != flatCount) throw new AssertionError("Oversized depth-on wings must keep the safe geometry budget");
         Files.writeString(Path.of(args[0]), "{\"head\":\"store_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}");
         CosmeticSelection.bind(Path.of(args[0]));
         checkGlow("store_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", false, false);
